@@ -35,8 +35,212 @@
     <main class="page">
         <div class="container">
             <p class="mono label">GUIDE ／ 操作方式</p>
-            <h1 class="section-title">操作方式</h1>
-            <p class="lead">這一頁還在建置中。之後會放：怎麼操作、終端機指令、卡關時去哪裡找提示、遊玩時間與自動存檔說明。</p>
+            <h1 class="section-title">MUON-07 遠端連線手冊</h1>
+            <p class="lead">本手冊說明如何從陸地連線至 MUON-07 深海探勘站中央系統，並操作站內設備。<br>連線前請詳閱。</p>
+
+            <div class="about-layout">
+
+                <!-- 左側目錄：捲動時會跟著亮起目前的段落 -->
+                <nav class="toc" aria-label="本頁目錄">
+                    <p class="mono small toc-title">INDEX</p>
+                    <a href="#prepare">01　連線前準備</a>
+                    <a href="#role">02　連線者須知</a>
+                    <a href="#flow">03　連線流程</a>
+                    <a href="#terminal">04　終端機操作</a>
+                    <a href="#desktop">05　桌面操作</a>
+                    <a href="#stuck">06　遇到困難時</a>
+                    <a href="#faq">07　存檔與常見問題</a>
+                </nav>
+
+                <div class="about-content">
+
+                    <!-- 01 連線前準備 -->
+                    <section id="prepare" class="about-section">
+                        <h2 class="about-heading"><span class="mono">01</span>連線前準備</h2>
+                        <ul class="check-list">
+                            <li><span class="mono">PC</span><p>請使用<strong>電腦</strong>連線。本系統的操作介面為桌上型終端設計，需要鍵盤輸入。</p></li>
+                            <li><span class="mono">SND</span><p>建議配戴<strong>耳機</strong>。聲音預設關閉，可在畫面右上角的「聲音」開關開啟。</p></li>
+                            <li><span class="mono">TIME</span><p>完整連線作業約需 <strong>15–30 分鐘</strong>。中途離開不影響進度。</p></li>
+                        </ul>
+                        <p class="muon-remark mono small">MUON-07：本系統建議在安靜的環境下連線。</p>
+                    </section>
+
+                    <!-- 02 連線者須知 -->
+                    <section id="role" class="about-section">
+                        <h2 class="about-heading"><span class="mono">02</span>連線者須知</h2>
+                        <p>MUON-07 位於太平洋中部、深度約 4,700 公尺的海底，自 2009 年 4 月起與陸地<strong>失去聯繫</strong>。</p>
+                        <p>你是從陸地連上基地伺服器的人。站上沒有任何人員回應，但中央系統「無音」仍在運作。你需要取得權限、調查站內留下的紀錄，弄清楚這座基地發生了什麼事。</p>
+                        <aside class="note">
+                            <p class="mono small note-title">NOTICE ／ 注意事項</p>
+                            <p>中央系統會阻擋未經授權的存取。依規定，遠端連線人員應使用本人帳號登入。</p>
+                        </aside>
+                    </section>
+
+                    <!-- 03 連線流程 -->
+                    <section id="flow" class="about-section">
+                        <h2 class="about-heading"><span class="mono">03</span>連線流程</h2>
+                        <ol class="flow">
+                            <li>
+                                <span class="mono flow-no">STEP 01</span>
+                                <h3>開始連線</h3>
+                                <p>在首頁按下「開始連線」。之後再來，可以按「繼續連線」接續上次的進度。</p>
+                            </li>
+                            <li>
+                                <span class="mono flow-no">STEP 02</span>
+                                <h3>建立連線</h3>
+                                <p>系統自動與基地伺服器建立連線。點擊畫面可加速。</p>
+                            </li>
+                            <li>
+                                <span class="mono flow-no">STEP 03</span>
+                                <h3>終端機</h3>
+                                <p>以文字指令操作中央系統，登入帳號、讀取檔案。</p>
+                            </li>
+                            <li>
+                                <span class="mono flow-no">STEP 04</span>
+                                <h3>站內桌面</h3>
+                                <p>以站內人員的身分登入後，即可使用該人員電腦上的程式。</p>
+                            </li>
+                        </ol>
+                    </section>
+
+                    <!-- 04 終端機操作 -->
+                    <section id="terminal" class="about-section">
+                        <h2 class="about-heading"><span class="mono">04</span>終端機操作</h2>
+                        <p>在畫面最下方的輸入列輸入指令。不需要任何程式基礎，系統會提示有哪些指令可以用。</p>
+
+                        <div class="demo">
+                            <div class="demo-screen demo-term" data-demo="terminal" aria-hidden="true"></div>
+                            <div class="demo-caption">
+                                <ul>
+                                    <li>輸入指令，按 <kbd>Enter</kbd> 送出</li>
+                                    <li>輸入時上方會列出建議，按 <kbd>Tab</kbd> 補完，<kbd>↑</kbd> <kbd>↓</kbd> 選擇</li>
+                                    <li>沒有建議時，<kbd>↑</kbd> <kbd>↓</kbd> 可以叫回之前輸入過的指令</li>
+                                    <li>輸入密碼時，畫面只會顯示 *</li>
+                                </ul>
+                                <div class="demo-example">
+                                    <p class="mono small">EXAMPLE ／ 範例：以遠端維護帳號登入</p>
+                                    <p>帳號　　　<code>service</code></p>
+                                    <p>初始密碼　<code>muon2004</code></p>
+                                    <p class="muted small">※ 首次登入後，請立即變更密碼。</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <details class="cmd-ref">
+                            <summary class="mono small">COMMANDS ／ 指令一覽</summary>
+                            <table class="credit-table cmd-table">
+                                <thead>
+                                    <tr><th>指令</th><th>用途</th><th>範例</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td><code>help</code></td><td>列出所有指令</td><td><code>help</code></td></tr>
+                                    <tr><td><code>login</code></td><td>登入帳號，接著會要求輸入密碼</td><td><code>login 帳號</code></td></tr>
+                                    <tr><td><code>ls</code></td><td>列出目前資料夾裡的檔案</td><td><code>ls</code></td></tr>
+                                    <tr><td><code>cd</code></td><td>進入資料夾；<code>cd ..</code> 回上一層</td><td><code>cd 公告</code></td></tr>
+                                    <tr><td><code>cat</code></td><td>讀取檔案內容</td><td><code>cat 範例.txt</code></td></tr>
+                                    <tr><td><code>hint</code></td><td>取得提示，每次多給一點</td><td><code>hint</code></td></tr>
+                                    <tr><td><code>clear</code></td><td>清空畫面</td><td><code>clear</code></td></tr>
+                                </tbody>
+                            </table>
+                        </details>
+                        <p class="muon-remark mono small">MUON-07：忘記指令時，請輸入 help。</p>
+                    </section>
+
+                    <!-- 05 桌面操作 -->
+                    <section id="desktop" class="about-section">
+                        <h2 class="about-heading"><span class="mono">05</span>桌面操作</h2>
+                        <p>登入站內人員的帳號後，終端機會切換為該人員的電腦桌面。操作方式和一般電腦相同。</p>
+                        <div class="demo">
+                            <div class="demo-screen demo-desk" data-demo="desktop" aria-hidden="true"></div>
+                            <div class="demo-caption">
+                                <ul>
+                                    <li>點擊圖示，開啟程式或檔案，可以同時開好幾個視窗</li>
+                                    <li>拖曳標題列，移動視窗</li>
+                                    <li>點擊視窗，移到最上層</li>
+                                    <li>下方工作列可以切換視窗</li>
+                                    <li><kbd>Esc</kbd> 關閉最上層的視窗</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <h3 class="sub-heading mono">ECHO ／ 聊天紀錄</h3>
+                        <div class="demo">
+                            <div class="demo-screen demo-chat" data-demo="chat" aria-hidden="true"></div>
+                            <div class="demo-caption">
+                                <ul>
+                                    <li>Echo 是站內的聊天軟體，打開就是完整的對話紀錄</li>
+                                    <li>點擊左側切換頻道</li>
+                                    <li>用滾輪往上，查看更早的訊息</li>
+                                    <li>提到你的訊息會亮起</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <h3 class="sub-heading mono">PROGRAMS ／ 站內程式</h3>
+                        <div class="feature-grid">
+                            <article class="card">
+                                <h3 class="card-title mono">ECHO</h3>
+                                <p>站內聊天軟體，保存了人員之間的對話紀錄。</p>
+                            </article>
+                            <article class="card">
+                                <h3 class="card-title mono">FILES ／ 檔案</h3>
+                                <p>該人員電腦裡的文件、報告與資料。</p>
+                            </article>
+                            <article class="card">
+                                <h3 class="card-title mono">CAMERAS ／ 監視器</h3>
+                                <p>站內各區的監視器畫面。<span class="muted">（修復中）</span></p>
+                            </article>
+                            <article class="card">
+                                <h3 class="card-title mono">TERMINAL ／ 終端機</h3>
+                                <p>桌面版的終端機，可以下達更進階的系統指令。<span class="muted">（修復中）</span></p>
+                            </article>
+                        </div>
+                        <p class="muon-remark mono small">MUON-07：部分設備因長期未維護，暫時無法使用。</p>
+                    </section>
+
+                    <!-- 06 遇到困難時 -->
+                    <section id="stuck" class="about-section">
+                        <h2 class="about-heading"><span class="mono">06</span>遇到困難時</h2>
+                        <p>在終端機輸入 <code>hint</code> 可以取得提示。每個階段有三段提示，越後面越直接，不會扣分，也不影響結局。</p>
+                        <p>本手冊不提供任何帳號與密碼。不過，很多資訊其實就寫在明處：<strong>仔細看看這個網站</strong>。</p>
+                        <p class="highlight">如果真的卡住了，先回到檔案裡，看看日期和數字。站上的人留下的東西，往往比系統說的更多。</p>
+                    </section>
+
+                    <!-- 07 存檔與常見問題 -->
+                    <section id="faq" class="about-section">
+                        <h2 class="about-heading"><span class="mono">07</span>存檔與常見問題</h2>
+                        <dl class="faq">
+                            <div>
+                                <dt>進度會存在哪裡？</dt>
+                                <dd>進度會自動儲存在這台電腦的瀏覽器裡。下次回來，在首頁按「繼續連線」即可接續。換一台電腦、換瀏覽器或清除瀏覽紀錄，進度就會不見。</dd>
+                            </div>
+                            <div>
+                                <dt>為什麼沒有聲音？</dt>
+                                <dd>瀏覽器規定網頁要先有一次點擊才能播放聲音。如果開關顯示「點擊畫面啟用」，在畫面任意處點一下就好。</dd>
+                            </div>
+                            <div>
+                                <dt>可以用手機玩嗎？</dt>
+                                <dd>首頁、操作方式、紀錄與關於頁可以用手機瀏覽；遊戲本體需要鍵盤輸入，請使用電腦。</dd>
+                            </div>
+                            <div>
+                                <dt>想中斷連線怎麼辦？</dt>
+                                <dd>按遊戲畫面右上角的「中斷連線」回到首頁。進度不會遺失。</dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                </div>
+            </div>
+
+            <footer class="colophon">
+                <dl class="doc-meta mono small">
+                    <div><dt>文件編號</dt><dd>IDOA-MUON-RA-04</dd></div>
+                    <div><dt>版本</dt><dd>2.3（2008.10 修訂）</dd></div>
+                    <div><dt>發行</dt><dd>國際深海開發機構 IDOA 技術支援組</dd></div>
+                    <div><dt>適用對象</dt><dd>遠端連線人員</dd></div>
+                </dl>
+                <p class="muted small">本手冊內容如有變更，恕不另行通知。</p>
+            </footer>
         </div>
     </main>
 
@@ -46,5 +250,7 @@
 
     <script src="assets/js/audio.js"></script>
     <script src="assets/js/site.js"></script>
+    <script src="assets/js/about.js"></script>
+    <script src="assets/js/guide.js"></script>
 </body>
 </html>

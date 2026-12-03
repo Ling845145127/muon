@@ -40,12 +40,13 @@ body.game::after {
 .exit-link:hover { color: var(--warn); }
 
 /* ---------- 階段一：終端機 ---------- */
+/* 版面：最上面位址列、中間可以捲動的系統回應、最下面輸入框 */
 
 .terminal {
     position: fixed;
     inset: 0;
-    padding: 64px 8vw 48px;
-    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
     font-family: var(--font-mono);
     font-size: var(--fs-m);
     line-height: 1.5;
@@ -53,30 +54,83 @@ body.game::after {
     text-shadow: 0 0 6px rgba(127, 224, 214, .45);
     cursor: default;
 }
+.term-bar {
+    flex-shrink: 0;
+    padding: 14px 280px 14px 8vw;    /* 右邊留給聲音開關和中斷連線 */
+    border-bottom: 1px solid var(--line);
+    color: var(--teal);
+    text-shadow: none;
+}
+.term-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 8vw 16px;
+}
 .term-output { white-space: pre-wrap; }
 .term-output .dim  { color: var(--teal-dim); text-shadow: none; }
 .term-output .warn { color: var(--warn); text-shadow: 0 0 6px rgba(208, 96, 90, .45); }
 .term-output .ok   { color: var(--ink); }
+.term-output .hint { color: var(--ink-dim); text-shadow: none; }
+.term-output .file-text { color: var(--ink); text-shadow: none; }
+.term-output .ls-row { display: flex; flex-wrap: wrap; column-gap: 2em; }
+.term-output .ls-dir { color: var(--teal); }
+.term-output .ls-file { color: var(--ink); text-shadow: none; }
+.term-output .help-name { display: inline-block; width: 6em; color: var(--teal); }
 
+.term-entry {
+    position: relative;
+    flex-shrink: 0;
+    padding: 0 8vw 28px;
+}
+.term-entry[hidden] { display: none; }
 .term-input-line {
     display: flex;
     align-items: center;
+    gap: 10px;
+    padding: 6px 14px;
+    border: 1px solid var(--teal-dim);
+    background: rgba(10, 13, 15, .9);
 }
-.term-input-line[hidden] { display: none; }
-/* 真正的輸入框藏起來，畫面上顯示星號，比較像終端機 */
+.term-input-line:focus-within { border-color: var(--teal); }
+.term-prompt { color: var(--teal); white-space: nowrap; }
 .term-input {
+    flex: 1;
+    min-width: 0;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--term);
+    font: inherit;
+    text-shadow: inherit;
+    caret-color: var(--term);
+}
+.term-keys { color: var(--teal-dim); text-shadow: none; white-space: nowrap; }
+
+/* 打字時跳出的建議（在輸入框正上方） */
+.term-suggest {
     position: absolute;
-    opacity: 0;
-    width: 1px;
-    height: 1px;
+    left: 8vw;
+    bottom: 100%;
+    min-width: 300px;
+    margin: 0 0 6px;
+    padding: 4px 0;
+    list-style: none;
+    background: #111a19;
+    border: 1px solid var(--line);
+    text-shadow: none;
 }
-.term-cursor {
-    display: inline-block;
-    width: .55em;
-    height: 1em;
-    background: var(--term);
-    animation: blink 1s steps(1) infinite;
+.term-suggest[hidden] { display: none; }
+.term-suggest li {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 0 14px;
+    color: var(--ink);
+    cursor: pointer;
 }
+.term-suggest li.sel { background: var(--teal-dim); }
+.term-suggest .desc { align-self: center; color: var(--ink-dim); font-family: var(--font-main); font-size: var(--fs-s); }
+.term-suggest li.sel .desc { color: var(--ink); }
 
 .term-hint {
     position: fixed;
@@ -85,6 +139,7 @@ body.game::after {
     color: var(--teal-dim);
     text-shadow: none;
 }
+.term-hint[hidden] { display: none; }
 
 .terminal.fade-out { animation: term-off .5s steps(5) forwards; }
 @keyframes term-off {
@@ -233,6 +288,188 @@ body.game::after {
     cursor: pointer;
 }
 .win-action:hover { background: var(--teal-dim); color: var(--ink); }
+
+/* ---------- 聊天紀錄 ---------- */
+
+.win-body.custom { padding: 0; white-space: normal; }
+
+.chat-app {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    height: min(520px, 70vh);
+    font-size: var(--fs-s);
+    line-height: 1.6;
+}
+
+.chat-side {
+    border-right: 1px solid var(--line);
+    background: #08100f;
+    overflow-y: auto;
+}
+.chat-brand {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 12px 14px 4px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 10px;
+}
+.chat-brand-name { color: var(--teal); letter-spacing: .1em; }
+.chat-brand-ver { color: var(--ink-dim); }
+.chat-side-title {
+    padding: 12px 14px 6px;
+    color: var(--ink-dim);
+}
+.chat-channel {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 14px;
+    background: none;
+    border: none;
+    border-left: 2px solid transparent;
+    color: var(--ink);
+    font-family: var(--font-main);
+    font-size: var(--fs-s);
+    text-align: left;
+    cursor: pointer;
+}
+.chat-channel:hover { background: rgba(63, 191, 174, .06); }
+.chat-channel.active {
+    background: rgba(63, 191, 174, .12);
+    border-left-color: var(--teal);
+}
+.chat-channel-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.chat-channel-preview {
+    color: var(--ink-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.chat-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+.chat-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+}
+.chat-head-name { font-weight: 500; }
+.chat-head-members {
+    color: var(--ink-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.chat-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px 16px;
+}
+.chat-empty { color: var(--ink-dim); text-align: center; margin-top: 40px; }
+
+.chat-date {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 8px 0 12px;
+    color: var(--ink-dim);
+}
+.chat-date::before,
+.chat-date::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+}
+
+.chat-msg {
+    display: flex;
+    gap: 10px;
+    margin-top: 3px;
+}
+.chat-msg.first { margin-top: 12px; }
+.chat-avatar {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    padding: 3px;
+    background: #0d1716;
+    border: 1px solid var(--line);
+}
+.chat-avatar svg { display: block; width: 100%; height: 100%; }
+.small-avatar { width: 32px; height: 32px; }
+.chat-avatar.spacer { height: 0; padding: 0; border: none; background: none; }
+.chat-content { min-width: 0; }
+.chat-name { color: var(--teal); }
+.chat-role { color: var(--ink-dim); }
+.chat-line {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+}
+.chat-bubble {
+    padding: 5px 12px;
+    background: #16201f;
+    border: 1px solid var(--line);
+    word-break: break-word;
+}
+.chat-time {
+    flex-shrink: 0;
+    color: var(--ink-dim);
+    font-family: var(--font-mono);
+}
+
+/* 被刪除的訊息：虛線框、灰字 */
+.chat-bubble.deleted {
+    background: none;
+    border-style: dashed;
+    color: var(--ink-dim);
+    font-style: italic;
+}
+
+/* 標記到玩家（Marks）的訊息：左邊亮一條、氣泡變色 */
+.chat-msg.to-me .chat-bubble {
+    border-color: var(--teal);
+    background: rgba(63, 191, 174, .14);
+}
+.mention { color: var(--teal); font-weight: 500; }
+.mention.me {
+    padding: 0 3px;
+    background: var(--teal-dim);
+    color: var(--ink);
+}
+
+/* 玩家自己發的訊息靠右 */
+.chat-msg.mine { flex-direction: row-reverse; }
+.chat-msg.mine .chat-content { display: flex; flex-direction: column; align-items: flex-end; }
+.chat-msg.mine .chat-line { flex-direction: row-reverse; }
+.chat-msg.mine .chat-bubble { background: var(--teal-dim); }
+
+.chat-input {
+    padding: 12px 16px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-dim);
+    background: #08100f;
+}
+
+@media (max-width: 700px) {
+    .chat-app { grid-template-columns: 1fr; }
+    .chat-side { display: none; }
+}
 
 /* 工作列 */
 .taskbar {

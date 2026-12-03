@@ -22,15 +22,21 @@
         <a href="index.html" class="exit-link mono small">中斷連線 ✕</a>
     </div>
 
-    <!-- 階段一：終端機 -->
-    <main class="terminal" id="terminal" aria-live="polite">
-        <div class="term-output" id="term-output"></div>
-        <!-- 輸入密碼的那一行（用真的 input，手機也能叫出鍵盤） -->
-        <label class="term-input-line" id="term-input-line" hidden>
-            <span class="term-prompt">請輸入密碼：</span>
-            <input type="password" id="term-input" class="term-input" autocomplete="off" spellcheck="false" aria-label="密碼">
-            <span class="term-mask" id="term-mask" aria-hidden="true"></span><span class="term-cursor" aria-hidden="true"></span>
-        </label>
+    <!-- 階段一：終端機（最上面位址、中間系統回應、最下面輸入框） -->
+    <main class="terminal" id="terminal">
+        <header class="term-bar" id="term-bar">MUON-LINK</header>
+        <div class="term-scroll" id="term-scroll">
+            <div class="term-output" id="term-output" aria-live="polite"></div>
+        </div>
+        <div class="term-entry" id="term-entry" hidden>
+            <!-- 打字時跳出的建議 -->
+            <ul class="term-suggest" id="term-suggest" hidden></ul>
+            <label class="term-input-line">
+                <span class="term-prompt" id="term-prompt">&gt;</span>
+                <input type="text" id="term-input" class="term-input" autocomplete="off" spellcheck="false" aria-label="輸入指令">
+                <span class="term-keys small">Tab 補完　↑↓ 選擇／上一個指令</span>
+            </label>
+        </div>
         <p class="term-hint mono small" id="term-hint">點擊畫面可加速</p>
     </main>
 
@@ -53,7 +59,7 @@
         <!-- 工作列 -->
         <footer class="taskbar">
             <button type="button" class="start-btn mono">▣ MUON</button>
-            <span class="task-user small">使用者：<span id="task-user">maint_07</span></span>
+            <span class="task-user small">使用者：<span id="task-user">maint_03</span></span>
             <div class="task-windows" id="task-windows"></div>
             <span class="task-right mono small">
                 <span>網路 ▂▄▁▁</span>
@@ -64,6 +70,9 @@
     </section>
 
     <script src="assets/js/audio.js"></script>
+    <script src="assets/js/chat-data.js"></script>
+    <script src="assets/js/term-files.js"></script>
+    <script src="assets/js/terminal.js"></script>
     <script src="assets/js/game.js"></script>
 </body>
 </html>

@@ -1,37 +1,36 @@
 /* =========================================================
    遊戲本體 game.js（原型）
-   流程：黑幕 → 開機與連線文字、進度條 → 輸入密碼
+   流程：黑幕 → 開機與連線文字、進度條 → 終端機（謎題 1：入侵）
+        → 用 service 翻資料、拼出 maint_03（Marks）的密碼
         → 登入成功 → 點陣十字白光（電視開機）→ 員工桌面
-   目前密碼：password（之後換成正式謎題）
+   終端機的程式在 terminal.js，檔案內容在 term-files.js
    ========================================================= */
 
 const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const PASSWORD = 'password';
-
-const terminal  = document.getElementById('terminal');
-const output    = document.getElementById('term-output');
-const inputLine = document.getElementById('term-input-line');
-const input     = document.getElementById('term-input');
-const mask      = document.getElementById('term-mask');
-const hint      = document.getElementById('term-hint');
+const terminal = document.getElementById('terminal');
+const output   = document.getElementById('term-output');
+const scroller = document.getElementById('term-scroll');
+const entry    = document.getElementById('term-entry');
+const hint     = document.getElementById('term-hint');
 
 /* ---------------------------------------------------------
    小工具
    --------------------------------------------------------- */
 
-// 點擊畫面可以加速：加速時所有等待時間縮短
+// 開機時點擊畫面可以加速：加速時所有等待時間縮短
 let fast = false;
+let booting = true;
 terminal.addEventListener('click', () => {
-    fast = true;
-    if (!inputLine.hidden) input.focus();
+    if (booting) fast = true;
+    else if (!entry.hidden && !getSelection().toString()) shell.focus();   // 點畫面就回到輸入框（選取文字時不搶焦點）
 });
 
 function sleep(ms) {
     return new Promise(res => setTimeout(res, fast || REDUCE ? Math.min(ms, 30) : ms));
 }
 
-function scrollDown() { terminal.scrollTop = terminal.scrollHeight; }
+function scrollDown() { scroller.scrollTop = scroller.scrollHeight; }
 
 // 新增一行（可指定顏色：dim / warn / ok）
 function newLine(type = '') {
@@ -75,6 +74,25 @@ async function progressBar(label, duration = 2200) {
     await sleep(200);
 }
 
+// 終端機本體（謎題 1）
+const shell = new MuonShell({
+    output,
+    scrollEl:  scroller,
+    input:     document.getElementById('term-input'),
+    promptEl:  document.getElementById('term-prompt'),
+    suggestEl: document.getElementById('term-suggest'),
+    barEl:     document.getElementById('term-bar'),
+    files:     TERM_FILES,
+    accounts:  TERM_ACCOUNTS,
+    hints:     TERM_HINTS,
+    // 登入 maint_03 就離開終端機，換成桌面
+    onLogin: async account => {
+        if (account !== 'maint_03') return false;
+        await loginSuccess();
+        return true;
+    },
+});
+
 /* ---------------------------------------------------------
    1. 開機與連線
    --------------------------------------------------------- */
@@ -104,71 +122,29 @@ async function boot() {
     await printLine('  MUON-07 中央系統　v4.1.2', 'ok', 60);
     await printLine('  上次登入：214 天前', 'dim', 60);
     await printLine('════════════════════════════════════', 'dim', 500);
-    await typeLine('使用者帳號：maint_07', { speed: 60 });
+    await printLine('', '', 200);
+    await typeLine('請登入。輸入 login 帳號，或輸入 help 查看指令。', { type: 'dim' });
 
-    askPassword();
-}
-
-/* ---------------------------------------------------------
-   2. 輸入密碼
-   --------------------------------------------------------- */
-
-let tries = 0;
-
-function askPassword() {
-    hint.hidden = true;
+    // 開機結束，換玩家打字
+    booting = false;
     fast = false;
-    input.value = '';
-    mask.textContent = '';
-    inputLine.hidden = false;
-    // 輸入框要移到輸出的最後面
-    output.after(inputLine);
-    input.focus();
+    hint.hidden = true;
+    entry.hidden = false;
+    shell.focus();
     scrollDown();
 }
-
-// 畫面上用星號顯示輸入的內容
-input.addEventListener('input', () => {
-    mask.textContent = '*'.repeat(input.value.length);
-    MuonAudio.tick();
-});
-
-input.addEventListener('keydown', async e => {
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
-
-    const value = input.value;
-    inputLine.hidden = true;
-    newLine().textContent = '請輸入密碼：' + '*'.repeat(value.length);
-
-    if (value === PASSWORD) {
-        await loginSuccess();
-    } else {
-        tries++;
-        await sleep(400);
-        MuonAudio.glitch(0.25);
-        await typeLine('認證失敗。', { type: 'warn' });
-        if (tries >= 3) await typeLine('……提示功能，目前停用中。', { type: 'dim', speed: 70 });
-        await sleep(300);
-        askPassword();
-    }
-});
-
-// 點畫面任何地方，都會把焦點放回輸入框（避免玩家打字沒反應）
-document.addEventListener('click', () => {
-    if (!inputLine.hidden) input.focus();
-});
 
 /* ---------------------------------------------------------
    3. 登入成功 → 電視開機 → 桌面
    --------------------------------------------------------- */
 
 async function loginSuccess() {
+    entry.hidden = true;
     await sleep(500);
     await typeLine('認證成功。', { type: 'ok' });
     await typeLine('> 載入使用者設定檔');
     await progressBar('  LOAD', 1400);
-    await typeLine('歡迎回來，maint_07。', { type: 'ok', speed: 60 });
+    await typeLine('歡迎回來，maint_03。', { type: 'ok', speed: 60 });
 
     // 存檔：首頁的「繼續上次的進度」就能按了
     try {
@@ -375,7 +351,7 @@ function pixelSVG(rows) {
 // 桌面上的東西：四個主要程式，加上偷懶員工亂丟的檔案
 const DESKTOP_ITEMS = [
     { label: '檔案',       icon: 'folder',   body: '功能建置中。' },
-    { label: '聊天紀錄',   icon: 'chat',     body: '功能建置中。' },
+    { label: 'Echo',       icon: 'chat',     render: renderChat, width: 780, wide: true },
     { label: '監視器',     icon: 'camera',   body: '功能建置中。' },
     { label: '終端機',     icon: 'terminal', body: '功能建置中。' },
     { label: '新增資料夾 (7)', icon: 'folder', body: '這個資料夾是空的。' },
@@ -417,6 +393,355 @@ function buildDesktop() {
     document.getElementById('desktop').addEventListener('click', () => {
         document.querySelectorAll('.icon.selected').forEach(i => i.classList.remove('selected'));
     });
+}
+
+/* ---------------------------------------------------------
+   聊天軟體「Echo」
+   內容在 chat-data.js。左邊是頻道列表，右邊是訊息。
+   這是 214 天前留下的紀錄，所以只能看、不能傳訊息。
+   --------------------------------------------------------- */
+
+function el(tag, className, text) {
+    const e = document.createElement(tag);
+    if (className) e.className = className;
+    if (text !== undefined) e.textContent = text;
+    return e;
+}
+
+// 把「@名字」變成標記
+function withMentions(text) {
+    const frag = document.createDocumentFragment();
+    const names = Object.keys(CHAT_DATA.people).concat('All');   // @All＝標記所有人
+    const pattern = new RegExp('@(' + names.join('|') + ')', 'g');
+    let last = 0, m;
+    while ((m = pattern.exec(text))) {
+        if (m.index > last) frag.append(text.slice(last, m.index));
+        const tag = el('span', 'mention' + (m[1] === CHAT_DATA.me ? ' me' : ''), m[0]);
+        frag.append(tag);
+        last = m.index + m[0].length;
+    }
+    if (last < text.length) frag.append(text.slice(last));
+    return frag;
+}
+
+// 頭像：像素風的小圖（程式畫的）。每個字元代表一格
+// x＝淺灰  g＝灰  t＝青綠  d＝深青綠  r＝紅  .＝透明
+const AVATARS = {
+    moon: [           // 月亮
+        '...gggg...',
+        '..ggg.....',
+        '.ggg......',
+        '.gg.......',
+        '.gg.......',
+        '.gg.......',
+        '.ggg......',
+        '..ggg.....',
+        '...gggg...',
+    ],
+    star: [           // 星星
+        '....xx....',
+        '....xx....',
+        '...xxxx...',
+        'xxxxxxxxxx',
+        '.xxxxxxxx.',
+        '..xxxxxx..',
+        '..xxxxxx..',
+        '.xxx..xxx.',
+        '.xx....xx.',
+    ],
+    bolt: [           // 閃電
+        '.....ttt..',
+        '....ttt...',
+        '...ttt....',
+        '..tttttt..',
+        '....ttt...',
+        '...ttt....',
+        '..ttt.....',
+        '.tt.......',
+    ],
+    heart: [          // 愛心
+        '.rr....rr.',
+        'rrrr..rrrr',
+        'rrrrrrrrrr',
+        'rrrrrrrrrr',
+        '.rrrrrrrr.',
+        '..rrrrrr..',
+        '...rrrr...',
+        '....rr....',
+    ],
+    drop: [           // 水滴
+        '....dd....',
+        '...dddd...',
+        '...dddd...',
+        '..dddddd..',
+        '.dddxdddd.',
+        '.ddxddddd.',
+        '.dddddddd.',
+        '..dddddd..',
+        '...dddd...',
+    ],
+    diamond: [        // 菱形
+        '....xx....',
+        '...xxxx...',
+        '..xxxxxx..',
+        '.xxxxxxxx.',
+        'xxxxxxxxxx',
+        '.xxxxxxxx.',
+        '..xxxxxx..',
+        '...xxxx...',
+        '....xx....',
+    ],
+    circle: [         // 圓圈
+        '...tttt...',
+        '.tttttttt.',
+        '.tt....tt.',
+        'tt......tt',
+        'tt......tt',
+        'tt......tt',
+        '.tt....tt.',
+        '.tttttttt.',
+        '...tttt...',
+    ],
+    triangle: [       // 三角形
+        '....rr....',
+        '....rr....',
+        '...rrrr...',
+        '...rrrr...',
+        '..rrrrrr..',
+        '..rrrrrr..',
+        '.rrrrrrrr.',
+        'rrrrrrrrrr',
+    ],
+    square: [         // 方塊
+        'gggggggggg',
+        'gggggggggg',
+        'gg......gg',
+        'gg......gg',
+        'gg......gg',
+        'gg......gg',
+        'gggggggggg',
+        'gggggggggg',
+    ],
+    smile: [          // 笑臉
+        '..rrrrrr..',
+        '.rr....rr.',
+        'rr.r..r.rr',
+        'rr......rr',
+        'rr.r..r.rr',
+        'rr..rr..rr',
+        '.rr....rr.',
+        '..rrrrrr..',
+    ],
+    bird: [           // 小鳥（麻雀）
+        '..xxx.....',
+        '.xxgxx....',
+        'rxxxxx....',
+        '.xxxxxxx..',
+        '..xxxxxxxx',
+        '..xxxxxx.x',
+        '...xxxx...',
+        '....g.g...',
+    ],
+    plus: [           // 十字
+        '...gggg...',
+        '...gggg...',
+        '...gggg...',
+        'gggggggggg',
+        'gggggggggg',
+        '...gggg...',
+        '...gggg...',
+        '...gggg...',
+    ],
+    wave: [           // 波浪
+        '..........',
+        '.ttt...ttt',
+        'tt.tt.tt..',
+        '.....t....',
+        '..........',
+        '.ddd...ddd',
+        'dd.dd.dd..',
+        '.....d....',
+    ],
+    flower: [         // 花
+        '...xx.....',
+        '..xxxx.xx.',
+        '.xx..xxxxx',
+        'xxxxrrxxx.',
+        '.xxxrrxx..',
+        '..xxxxxxx.',
+        '.xxx..xxxx',
+        '.xx....xx.',
+    ],
+    key: [            // 鑰匙
+        '.dddd.....',
+        'dd..dd....',
+        'dd..dd....',
+        '.dddd.....',
+        '..dd......',
+        '..dddd....',
+        '..dd......',
+        '..ddd.....',
+    ],
+    house: [          // 群組「維生部大家庭!」
+        '....tt....',
+        '...tttt...',
+        '..tttttt..',
+        '.tttttttt.',
+        'tttttttttt',
+        '.xx....xx.',
+        '.xx.dd.xx.',
+        '.xx.dd.xx.',
+        '.xxxddxxx.',
+    ],
+    shield: [         // 管理群
+        'tttttttttt',
+        'tddddddddt',
+        'tddxxxxddt',
+        'tddxxxxddt',
+        'tdddxxdddt',
+        '.tddxxddt.',
+        '.tddddddt.',
+        '..tddddt..',
+        '...tttt...',
+    ],
+    fish: [           // 群組「海底總動員」
+        '..........',
+        '....ttt...',
+        't..ttttt..',
+        'tt.ttxttt.',
+        'ttttttttt.',
+        'tt.ttttttt',
+        't..ttttt..',
+        '....ttt...',
+        '..........',
+        '..........',
+    ],
+    station: [        // 全站群組：基地的剪影
+        '....xx....',
+        '....xx....',
+        '..xxxxxx..',
+        '.xxttttxx.',
+        'xxxxxxxxxx',
+        'x.x.xx.x.x',
+        'xxxxxxxxxx',
+        '.d.d..d.d.',
+        'dddddddddd',
+        '..........',
+    ],
+};
+const AVATAR_COLORS = { x: '#c8d0d2', g: '#6f7a7d', t: '#3fbfae', d: '#1d5f58', r: '#d0605a' };
+
+function pixelAvatar(key, className = 'chat-avatar') {
+    const rows = AVATARS[key];
+    const wrap = el('span', className);
+    wrap.setAttribute('aria-hidden', 'true');
+    if (!rows) return wrap;
+    let rects = '';
+    rows.forEach((row, y) => [...row].forEach((ch, x) => {
+        if (AVATAR_COLORS[ch]) rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${AVATAR_COLORS[ch]}"/>`;
+    }));
+    wrap.innerHTML = `<svg viewBox="-1 -1 12 12" shape-rendering="crispEdges">${rects}</svg>`;
+    return wrap;
+}
+
+function avatar(name) {
+    const person = CHAT_DATA.people[name];
+    return pixelAvatar(person && person.avatar);
+}
+
+function renderChat(container) {
+    const app = el('div', 'chat-app');
+    const side = el('nav', 'chat-side');
+    side.setAttribute('aria-label', '聊天頻道');
+    const main = el('section', 'chat-main');
+    app.append(side, main);
+    container.appendChild(app);
+
+    const brand = el('p', 'chat-brand');
+    brand.append(el('span', 'chat-brand-name mono', 'Echo'), el('span', 'chat-brand-ver small', 'v2.1'));
+    side.appendChild(brand);
+    side.appendChild(el('p', 'chat-side-title small', '頻道'));
+
+    const buttons = [];
+    CHAT_DATA.channels.forEach((ch, i) => {
+        const btn = el('button', 'chat-channel');
+        btn.type = 'button';
+        const count = ch.members ? ch.members.length : ch.memberCount;
+        const info = el('span', 'chat-channel-info');
+        info.append(el('span', 'chat-channel-name', ch.name + (count ? ` (${count})` : '')));
+        const lastMsg = [...ch.messages].reverse().find(m => m.from);
+        const preview = !lastMsg ? '（沒有訊息）'
+            : `${lastMsg.from}：${lastMsg.text !== undefined ? lastMsg.text : '此訊息已被刪除'}`;
+        info.append(el('span', 'chat-channel-preview', preview));
+        btn.append(pixelAvatar(ch.icon, 'chat-avatar small-avatar'), info);
+        btn.addEventListener('click', () => {
+            buttons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            showChannel(ch);
+        });
+        buttons.push(btn);
+        side.appendChild(btn);
+        if (i === 0) btn.classList.add('active');
+    });
+
+    function showChannel(ch) {
+        main.innerHTML = '';
+
+        // 頂部：群組名稱和成員
+        const head = el('header', 'chat-head');
+        const count = ch.members ? ch.members.length : ch.memberCount;
+        head.append(el('span', 'chat-head-name', `${ch.name}${count ? ` (${count})` : ''}`));
+        if (ch.members) head.append(el('span', 'chat-head-members small', ch.members.join('、')));
+        main.appendChild(head);
+
+        // 訊息列表
+        const list = el('div', 'chat-list');
+        list.setAttribute('role', 'log');
+        if (!ch.messages.length) {
+            list.appendChild(el('p', 'chat-empty small', '內容製作中。'));
+        }
+        let prevFrom = null;
+        ch.messages.forEach(msg => {
+            if (msg.date) {
+                list.appendChild(el('div', 'chat-date small', msg.date));
+                prevFrom = null;
+                return;
+            }
+            const mine = msg.from === CHAT_DATA.me;
+            const isDeleted = msg.text === undefined;     // 被刪除的訊息（內容在 msg.deleted）
+            const mentionsMe = !isDeleted && msg.text.includes('@' + CHAT_DATA.me);
+            const first = msg.from !== prevFrom;
+            prevFrom = msg.from;
+
+            const row = el('div', 'chat-msg' + (mine ? ' mine' : '') + (first ? ' first' : '') + (mentionsMe ? ' to-me' : ''));
+            row.appendChild(first ? avatar(msg.from) : el('span', 'chat-avatar spacer'));
+            if (first) row.firstChild.title = msg.from;
+            const bubbleWrap = el('div', 'chat-content');
+            if (first) {
+                const person = CHAT_DATA.people[msg.from];
+                const nameLine = el('span', 'chat-name small', msg.from);
+                if (person && person.role) nameLine.appendChild(el('span', 'chat-role', '　' + person.role));
+                bubbleWrap.appendChild(nameLine);
+            }
+            const line = el('div', 'chat-line');
+            const bubble = el('p', 'chat-bubble' + (isDeleted ? ' deleted' : ''));
+            if (isDeleted) bubble.textContent = '此訊息已被刪除';
+            else bubble.appendChild(withMentions(msg.text));
+            line.append(bubble, el('time', 'chat-time small', msg.time));
+            bubbleWrap.appendChild(line);
+            row.appendChild(bubbleWrap);
+            list.appendChild(row);
+        });
+        main.appendChild(list);
+
+        // 輸入列：只能看，不能傳
+        const input = el('div', 'chat-input small', '唯讀紀錄　｜　連線權限不足，無法傳送訊息');
+        main.appendChild(input);
+
+        list.scrollTop = list.scrollHeight;    // 打開時停在最新的訊息
+    }
+
+    showChannel(CHAT_DATA.channels[0]);
 }
 
 /* ---------------------------------------------------------
@@ -487,10 +812,14 @@ function openWindow(item) {
 
     // ---- 內容 ----
     const body = document.createElement('div');
-    body.className = 'win-body' + (item.mono ? ' mono' : '');
+    body.className = 'win-body' + (item.mono ? ' mono' : '') + (item.render ? ' custom' : '');
     const text = document.createElement('p');
-    text.textContent = item.body;
-    body.appendChild(text);
+    if (item.render) {
+        item.render(body);                         // 有自己畫面的程式（例如聊天紀錄）
+    } else {
+        text.textContent = item.body;
+        body.appendChild(text);
+    }
 
     // 有些檔案裡有按鈕（例如接龍），用來確認視窗裡的功能都能正常操作
     if (item.action) {
@@ -510,11 +839,11 @@ function openWindow(item) {
 
     // ---- 位置：從畫面中間偏左上開始，每開一個就往右下錯開 28px ----
     const desk = document.getElementById('desktop');
-    const W = Math.min(440, desk.clientWidth * 0.9);
+    const W = Math.min(item.width || 440, desk.clientWidth * 0.94);
     const step = cascade % 8;
     cascade += 1;
-    const left = Math.max(8, (desk.clientWidth - W) / 2 - 80 + step * 28);
-    const top = Math.max(8, desk.clientHeight * 0.18 + step * 28);
+    const left = Math.max(8, (desk.clientWidth - W) / 2 - (item.wide ? 0 : 80) + step * 28);
+    const top = Math.max(8, desk.clientHeight * (item.wide ? 0.08 : 0.18) + step * 28);
     win.style.width = W + 'px';
     win.style.left = left + 'px';
     win.style.top = top + 'px';

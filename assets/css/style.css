@@ -37,6 +37,22 @@
 
 html { scroll-behavior: smooth; }
 
+/* 捲軸：全站統一（包含遊戲裡的視窗）
+   Chrome、Edge 用 ::-webkit-scrollbar，可以做直角和滑鼠移上去變亮；
+   Firefox 不支援那一套，只改顏色和粗細 */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--teal-dim); }
+::-webkit-scrollbar-thumb:hover { background: var(--teal); }
+
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--teal-dim) var(--bg);
+    }
+}
+
 body {
     background: var(--bg);
     color: var(--ink);
@@ -731,6 +747,364 @@ a:focus-visible {
     .toc-title { width: 100%; margin-bottom: 0; }
     .feature-grid, .tech-grid { grid-template-columns: 1fr; }
     .swatches { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* 內文裡的連結（例如首頁指向手冊） */
+.text-link {
+    color: var(--teal);
+    text-decoration: underline;
+    text-decoration-color: var(--teal-dim);
+    text-underline-offset: 3px;
+    transition: text-decoration-color .2s;
+}
+.text-link:hover { text-decoration-color: var(--teal); }
+
+/* ---------- 操作方式頁 ---------- */
+
+/* 手冊的文件資訊（放在最下面的版權頁） */
+.doc-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 40px;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+.doc-meta div { display: flex; gap: 12px; }
+.doc-meta dt { color: var(--ink-dim); }
+.doc-meta dd { color: var(--ink); }
+
+/* 無音的備註 */
+.muon-remark {
+    margin-top: 24px;
+    color: var(--teal);
+    opacity: .8;
+}
+.muon-remark::before { content: '> '; }
+
+.sub-heading {
+    font-size: var(--fs-s);
+    font-weight: 400;
+    color: var(--teal);
+    margin: 40px 0 16px;
+}
+
+code, kbd {
+    font-family: var(--font-mono);
+    font-size: var(--fs-m);
+    color: var(--teal);
+}
+kbd {
+    display: inline-block;
+    min-width: 2em;
+    padding: 0 8px;
+    line-height: 1.3;
+    text-align: center;
+    border: 1px solid var(--teal-dim);
+    border-bottom-width: 2px;
+}
+
+/* 連線前準備的清單 */
+.check-list { list-style: none; }
+.check-list li {
+    display: grid;
+    grid-template-columns: 4em 1fr;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px dashed var(--line);
+}
+.check-list li:last-child { border-bottom: none; }
+.check-list .mono { color: var(--teal); font-size: var(--fs-s); padding-top: 4px; }
+.check-list strong, .about-section .faq strong { color: var(--teal); font-weight: 500; }
+
+/* 連線流程：四個步驟橫排 */
+.flow {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    list-style: none;
+}
+.flow li {
+    position: relative;
+    padding: 20px;
+    border: 1px solid var(--line);
+    background: rgba(29, 95, 88, .06);
+}
+.flow li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: -13px;
+    width: 10px;
+    border-top: 1px solid var(--teal-dim);
+}
+.flow-no { display: block; color: var(--teal); font-size: var(--fs-s); margin-bottom: 8px; }
+.flow h3 { font-size: var(--fs-m); font-weight: 500; margin-bottom: 8px; }
+.flow p { font-size: var(--fs-s); line-height: 1.9; color: var(--ink-dim); }
+
+/* 指令表、按鍵、常見問題 */
+.cmd-table td:first-child { width: 6em; }
+.cmd-table td:last-child { width: 11em; white-space: nowrap; }
+.cmd-table code { font-size: var(--fs-m); }
+
+
+.faq div { padding: 20px 0; border-bottom: 1px dashed var(--line); }
+.faq div:last-child { border-bottom: none; }
+.faq dt { color: var(--teal); margin-bottom: 8px; }
+.faq dt::before { content: 'Q. '; font-family: var(--font-mono); }
+.faq dd { font-size: var(--fs-s); line-height: 1.9; color: var(--ink-dim); }
+
+/* 最下面的版權頁 */
+.colophon { margin-top: 96px; }
+.colophon .doc-meta { margin-bottom: 12px; }
+
+/* 指令一覽：點開才展開 */
+.cmd-ref {
+    margin-top: 24px;
+    border: 1px solid var(--line);
+}
+.cmd-ref summary {
+    padding: 12px 16px;
+    color: var(--teal);
+    cursor: pointer;
+    list-style: none;
+}
+.cmd-ref summary::-webkit-details-marker { display: none; }
+.cmd-ref summary::before { content: '＋ '; }
+.cmd-ref[open] summary::before { content: '－ '; }
+.cmd-ref summary:hover { background: rgba(29, 95, 88, .12); }
+.cmd-ref table { width: calc(100% - 32px); margin: 0 16px 12px; }
+
+/* ---------- 操作示範（guide.js 會自己播放） ---------- */
+
+.demo {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 32px;
+    align-items: center;
+    margin: 32px 0;
+}
+.demo-screen {
+    --term: #7fe0d6;
+    position: relative;
+    height: 300px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: #0b1312;
+    user-select: none;
+}
+.demo-caption ul { list-style: none; }
+.demo-caption li {
+    position: relative;
+    padding: 8px 0 8px 18px;
+    border-bottom: 1px dashed var(--line);
+    font-size: var(--fs-s);
+    line-height: 1.9;
+    color: var(--ink-dim);
+}
+.demo-caption li:last-child { border-bottom: none; }
+.demo-caption li::before { content: '›'; position: absolute; left: 0; color: var(--teal); }
+.demo-example {
+    margin-top: 20px;
+    padding: 16px 20px;
+    border: 1px solid var(--teal-dim);
+    background: rgba(29, 95, 88, .1);
+}
+.demo-example .mono { color: var(--teal); margin-bottom: 6px; }
+
+/* 右上角亮起的按鍵、示範用的游標 */
+.demo-key {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 20;
+    background: #0b1312;
+    opacity: 0;
+    transition: opacity .15s;
+}
+.demo-key.show { opacity: 1; }
+.demo-cursor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 30;
+    pointer-events: none;
+}
+.demo-cursor svg { display: block; transform-origin: 0 0; transition: transform .1s; }
+.demo-cursor.down svg { transform: scale(.82); }
+
+/* 示範一：終端機 */
+.demo-term {
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-mono);
+    font-size: var(--fs-m);
+    line-height: 1.45;
+    color: var(--term);
+}
+.dt-bar { padding: 8px 14px; border-bottom: 1px solid var(--line); color: var(--teal); }
+.dt-out {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    overflow: hidden;
+    padding: 10px 14px;
+    white-space: pre-wrap;
+}
+.dt-out .dim { color: var(--teal-dim); }
+.dt-out .ok, .dt-out .file { color: var(--ink); }
+.dt-entry { position: relative; padding: 0 14px 14px; }
+.dt-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    border: 1px solid var(--teal);
+}
+.dt-prompt { color: var(--teal); white-space: nowrap; }
+.dt-text { white-space: pre; }
+.dt-caret {
+    width: .55em;
+    height: 1em;
+    background: var(--term);
+    animation: dt-blink 1s steps(1) infinite;
+}
+@keyframes dt-blink { 50% { opacity: 0; } }
+.dt-suggest {
+    position: absolute;
+    left: 14px;
+    bottom: 100%;
+    min-width: 220px;
+    margin: 0 0 6px;
+    padding: 4px 0;
+    list-style: none;
+    background: #111a19;
+    border: 1px solid var(--line);
+}
+.dt-suggest[hidden] { display: none; }
+.dt-suggest li { display: flex; justify-content: space-between; gap: 20px; padding: 0 12px; color: var(--ink); }
+.dt-suggest li.sel { background: var(--teal-dim); }
+.dt-suggest .desc { align-self: center; font-family: var(--font-main); font-size: var(--fs-s); color: var(--ink-dim); }
+.dt-suggest li.sel .desc { color: var(--ink); }
+
+/* 示範二：桌面 */
+.demo-desk {
+    background-color: #0d1615;
+    background-image: radial-gradient(rgba(63, 191, 174, .07) 1px, transparent 1px);
+    background-size: 6px 6px;
+}
+.dd-icons {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.dd-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 68px;
+    padding: 6px 2px;
+    border: 1px solid transparent;
+    font-size: var(--fs-s);
+    color: var(--ink);
+    text-align: center;
+}
+.dd-icon.sel { background: rgba(63, 191, 174, .15); border-color: var(--teal-dim); }
+.dd-glyph { position: relative; display: block; width: 26px; height: 22px; border: 2px solid var(--teal); }
+.dd-glyph.chat::after {
+    content: '';
+    position: absolute;
+    left: 4px;
+    bottom: -8px;
+    border: 4px solid transparent;
+    border-top-color: var(--teal);
+    border-left-color: var(--teal);
+}
+.dd-glyph.sheet {
+    background:
+        repeating-linear-gradient(90deg, transparent 0 6px, var(--teal-dim) 6px 7px),
+        repeating-linear-gradient(0deg, transparent 0 5px, var(--teal-dim) 5px 6px);
+}
+.dd-glyph.text {
+    width: 20px;
+    height: 24px;
+    border-color: var(--ink-dim);
+    background: repeating-linear-gradient(0deg, transparent 0 4px, var(--line) 4px 5px) content-box;
+    padding: 3px;
+}
+.dd-layer { position: absolute; inset: 0 0 28px 0; }
+.dd-win {
+    position: absolute;
+    width: 46%;
+    background: #0b1312;
+    border: 1px solid var(--line);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .6);
+}
+.dd-win.active { border-color: var(--teal); }
+.dd-win.dragging { opacity: .92; }
+.dd-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 8px;
+    background: #1a2423;
+    color: var(--ink-dim);
+    font-size: var(--fs-s);
+}
+.dd-win.active .dd-bar { background: var(--teal-dim); color: var(--ink); }
+.dd-body { display: flex; flex-direction: column; gap: 8px; height: 84px; padding: 12px; }
+.dd-body i { display: block; height: 6px; background: var(--line); }
+.dd-task {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px;
+    background: #081011;
+    border-top: 1px solid var(--line);
+    font-size: var(--fs-s);
+    color: var(--ink-dim);
+}
+.dd-start { font-family: var(--font-mono); color: var(--teal); margin-right: 6px; white-space: nowrap; }
+.dd-task-wins { display: flex; gap: 6px; min-width: 0; overflow: hidden; }
+.dd-task-win { padding: 0 10px; line-height: 20px; border: 1px solid var(--line); white-space: nowrap; }
+.dd-task-win.active { border-color: var(--teal); color: var(--ink); }
+
+/* 示範三：Echo */
+.demo-chat { display: grid; grid-template-columns: 34% 1fr; font-size: var(--fs-s); }
+.dc-side { padding: 10px 0; border-right: 1px solid var(--line); background: #0a1110; }
+.dc-ch { display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: var(--ink-dim); white-space: nowrap; }
+.dc-ch.active { background: rgba(63, 191, 174, .12); color: var(--ink); box-shadow: inset 2px 0 var(--teal); }
+.dc-av { flex-shrink: 0; width: 22px; height: 22px; border: 2px solid var(--teal-dim); background: #13201e; }
+.dc-av.av-A { border-color: var(--teal); }
+.dc-av.av-B { border-color: var(--ink-dim); }
+.dc-av.av-C { border-color: var(--warn); }
+.dc-main { display: flex; flex-direction: column; min-width: 0; }
+.dc-head { padding: 8px 14px; border-bottom: 1px solid var(--line); color: var(--ink); }
+.dc-list { flex: 1; overflow: hidden; padding: 6px 14px; }
+.dc-msg { display: flex; gap: 10px; padding: 6px 0; }
+.dc-msg.me { margin: 0 -14px; padding: 6px 14px; background: rgba(63, 191, 174, .12); box-shadow: inset 2px 0 var(--teal); }
+.dc-text { display: flex; flex-direction: column; min-width: 0; color: var(--ink); }
+.dc-name { color: var(--teal); }
+
+@media (max-width: 860px) {
+    .flow { grid-template-columns: 1fr 1fr; }
+    .flow li::after { display: none; }
+    .demo { grid-template-columns: 1fr; gap: 20px; }
+}
+@media (max-width: 600px) {
+    .flow { grid-template-columns: 1fr; }
+    .cmd-table th:last-child, .cmd-table td:last-child { display: none; }
+    .demo-screen { height: 280px; }
 }
 
 /* ---------- 開始連線：雜訊畫面 ---------- */
