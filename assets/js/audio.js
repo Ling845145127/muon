@@ -12,7 +12,12 @@
      MuonAudio.glitch(0.6)     故障雜訊（秒數）
      MuonAudio.beep()          遠方的逼逼聲
      MuonAudio.crt()           電視開機聲
+     MuonAudio.pop(800)        無音說話的「啵」（數字是音高）
+     MuonAudio.voice(523)      無音說話的聲音（女聲＋低音，數字是音高）
+     MuonAudio.ding()          無音想好了的「叮」
      MuonAudio.staticRise(2)   越來越大的雜訊，回傳的物件呼叫 .cut() 會瞬間切斷
+     MuonAudio.blip(440, {...}) 小遊戲的短音（音高、type、vol、len、delay、to）
+     MuonAudio.alarm(true)      緊急撤離模式的警報（false 停止）
    靜音時呼叫也沒關係，會自動不出聲
    ========================================================= */
 
@@ -453,5 +458,172 @@ const MuonAudio = (() => {
         if (enabled && ctx && ctx.state === 'running') beepPattern(master);
     }
 
-    return { tick, glitch, beep, crt, staticRise, isOn: () => enabled };
+    // 無音說話的「啵」：很輕的水滴聲，每個字一個（freq＝音高）
+    function pop(freq = 800) {
+        if (!enabled || !ctx || ctx.state !== 'running') return;
+        const t = ctx.currentTime;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.22, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+        g.connect(master);
+        // 主音＋高八度的泛音，音高從上面滑下來，像水滴
+        [[1, 1], [2, 0.25]].forEach(([mul, vol]) => {
+            const osc = ctx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq * mul * 1.6, t);
+            osc.frequency.exponentialRampToValueAtTime(freq * mul, t + 0.025);
+            const og = ctx.createGain();
+            og.gain.value = vol;
+            osc.connect(og).connect(g);
+            osc.start(t);
+            osc.stop(t + 0.2);
+        });
+    }
+
+    // 小工具：一個音（波形、音高、音量、長度，可以滑音），接到 dest
+    function tone(dest, type, freq, vol, len, t, attack = 0.008, freqEnd = null) {
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, t + len * 0.7);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + attack);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        osc.connect(g).connect(dest);
+        osc.start(t);
+        osc.stop(t + len + 0.05);
+    }
+
+    // 無音說話的聲音（女聲＋低音雙聲部）：上面是柔和的女聲音高，
+    // 底下墊一個低兩個八度的低音——溫柔，但底下有重量。每個字一下
+    function voice(freq = 523) {
+        if (!enabled || !ctx || ctx.state !== 'running') return;
+        const t = ctx.currentTime;
+        const high = ctx.createGain();
+        high.connect(master);
+        high.connect(getReverb(master));
+        const f = freq * 0.75;                              // 12/10 使用者：再低、再重一點（降約四度）
+        tone(high, 'triangle', f, 0.13, 0.26, t);
+        tone(master, 'sine', f / 2, 0.12, 0.3, t, 0.01);    // 中低音：讓聲音厚一點
+        tone(master, 'sine', f / 4, 0.45, 0.36, t, 0.01);
+    }
+
+    // 無音想好了的「叮」：兩個高音的和弦＋一個往下沉的低音
+    function ding() {
+        if (!enabled || !ctx || ctx.state !== 'running') return;
+        const t = ctx.currentTime;
+        const high = ctx.createGain();
+        high.connect(master);
+        high.connect(getReverb(master));
+        tone(high, 'triangle', 880, 0.16, 1.8, t, 0.01);
+        tone(high, 'triangle', 1047, 0.16, 1.8, t, 0.01);
+        tone(master, 'sine', 110, 0.4, 2, t, 0.02, 82);
+    }
+
+    // 小遊戲用的短音（例如俄羅斯方塊）：freq 音高、to 滑到的音高、delay 延遲幾秒
+    function blip(freq, { type = 'square', vol = 0.06, len = 0.08, delay = 0, to = null } = {}) {
+        if (!enabled || !ctx || ctx.state !== 'running') return;
+        tone(master, type, freq, vol, len, ctx.currentTime + delay, 0.004, to);
+    }
+
+    // 緊急撤離模式的警報：像真的撤離警報器（12/13 細化）
+    // - 「嗚～」往上拉的警笛聲（slow whoop），一秒一次
+    // - 經過擴音喇叭：有點破音、只剩中高頻
+    // - 金屬走廊的回音
+    // alarm(true) 開始、alarm(false) 停止；聲音關著的時候會先等，打開就響
+    function alarmGraph(ac, dest) {
+        const t0 = ac.currentTime;
+        const out = ac.createGain();                     // 整體音量（開始、結束時淡入淡出）
+        out.gain.setValueAtTime(0, t0);
+        out.gain.linearRampToValueAtTime(0.04, t0 + 0.4);
+        out.connect(dest);
+
+        // 兩個振盪器＝警報器的轉子，鋸齒波＋方波，稍微錯開一點音高，聲音比較粗
+        const saw = ac.createOscillator(); saw.type = 'sawtooth';
+        const sq = ac.createOscillator(); sq.type = 'square'; sq.detune.value = 9;
+        const mix = ac.createGain(); mix.gain.value = 0.5;
+        const sqGain = ac.createGain(); sqGain.gain.value = 0.45;
+        saw.connect(mix); sq.connect(sqGain); sqGain.connect(mix);
+        // 轉子的抖動
+        const vib = ac.createOscillator(); vib.frequency.value = 6.5;
+        const vibDepth = ac.createGain(); vibDepth.gain.value = 7;
+        vib.connect(vibDepth); vibDepth.connect(saw.frequency); vibDepth.connect(sq.frequency);
+
+        // 每一聲的開關
+        const gate = ac.createGain(); gate.gain.value = 0;
+        mix.connect(gate);
+
+        // 擴音喇叭：破音＋只留中高頻＋喇叭共鳴
+        const shaper = ac.createWaveShaper();
+        const curve = new Float32Array(1024);
+        for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.tanh(x * 3.2); }
+        shaper.curve = curve;
+        const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 380;
+        const horn = ac.createBiquadFilter(); horn.type = 'peaking'; horn.frequency.value = 1500; horn.Q.value = 1.4; horn.gain.value = 7;
+        const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3400;
+        gate.connect(shaper); shaper.connect(hp); hp.connect(horn); horn.connect(lp); lp.connect(out);
+
+        // 金屬走廊的回音：兩段延遲，越遠越悶
+        [[0.13, 0.36, 2400], [0.29, 0.28, 1500]].forEach(([time, fb, cut]) => {
+            const d = ac.createDelay(1); d.delayTime.value = time;
+            const f = ac.createGain(); f.gain.value = fb;
+            const c = ac.createBiquadFilter(); c.type = 'lowpass'; c.frequency.value = cut;
+            const send = ac.createGain(); send.gain.value = 0.55;
+            lp.connect(send); send.connect(d); d.connect(c); c.connect(f); f.connect(d); c.connect(out);
+        });
+
+        [saw, sq, vib].forEach(o => o.start(t0));
+
+        // 排程：每 1.05 秒一聲，從 470Hz 拉到 1150Hz
+        const PERIOD = 1.05, RISE = 0.78;
+        let next = t0 + 0.05;
+        function schedule(until) {
+            while (next < until) {
+                [saw.frequency, sq.frequency].forEach(f => {
+                    f.setValueAtTime(470, next);
+                    f.exponentialRampToValueAtTime(1150, next + RISE);
+                });
+                gate.gain.setValueAtTime(0, next);
+                gate.gain.linearRampToValueAtTime(1, next + 0.04);
+                gate.gain.setValueAtTime(1, next + RISE);
+                gate.gain.linearRampToValueAtTime(0, next + RISE + 0.12);
+                next += PERIOD;
+            }
+        }
+        function stop() {
+            const t = ac.currentTime;
+            out.gain.cancelScheduledValues(t);
+            out.gain.setValueAtTime(out.gain.value, t);
+            out.gain.linearRampToValueAtTime(0, t + 0.3);
+            [saw, sq, vib].forEach(o => o.stop(t + 1.2));    // 等回音散掉再停
+            setTimeout(() => out.disconnect(), 1500);
+        }
+        return { schedule, stop };
+    }
+
+    let alarmWanted = false, alarmTimer = null, alarmNow = null;
+    function alarm(on) {
+        alarmWanted = !!on;
+        if (!on) {
+            clearInterval(alarmTimer); alarmTimer = null;
+            if (alarmNow) { alarmNow.stop(); alarmNow = null; }
+            return;
+        }
+        if (alarmTimer) return;
+        const tickAlarm = () => {
+            const ready = enabled && ctx && ctx.state === 'running';
+            if (!ready) {                                // 聲音關著：先停，打開後再響
+                if (alarmNow) { alarmNow.stop(); alarmNow = null; }
+                return;
+            }
+            if (!alarmNow) alarmNow = alarmGraph(ctx, master);
+            alarmNow.schedule(ctx.currentTime + 0.6);    // 提前排好接下來的幾聲
+        };
+        tickAlarm();
+        alarmTimer = setInterval(tickAlarm, 200);
+    }
+
+    return { tick, glitch, beep, crt, staticRise, pop, voice, ding, blip, alarm, isOn: () => enabled };
 })();

@@ -1,19 +1,12 @@
 /* =========================================================
    全站共用 site.js
-   - 導覽列右邊的訊號、電力
+   - 導覽列右邊的訊號（電力在 progress.js）
    - 往下捲時導覽列變成實心底
    ========================================================= */
 
 const REDUCE_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// 基地目前的電力（之後可以改成跟著遊戲進度變化）
-const BASE_POWER = 12;
-
-const powerEl = document.getElementById('power');
-if (powerEl) {
-    powerEl.textContent = BASE_POWER;
-    if (BASE_POWER <= 15) powerEl.classList.add('low');
-}
+// 電力：跟著遊戲進度變少，由 progress.js 填進所有標了 data-power 的地方
 
 // 訊號格數隨機跳動
 const signalEl = document.getElementById('signal');

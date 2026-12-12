@@ -23,7 +23,7 @@
         <div class="header-right">
             <span class="mono header-status">
                 <span id="signal">訊號 ▂▄▁▁</span>
-                <span>電力 <span id="power">12</span>%</span>
+                <span>電力 <span id="power" data-power>12</span>%</span>
             </span>
             <button type="button" class="sound-toggle" aria-pressed="false" aria-label="開啟聲音">
                 <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
@@ -36,15 +36,39 @@
         <div class="container">
             <p class="mono label">RECORDS ／ 紀錄</p>
             <h1 class="section-title">紀錄</h1>
-            <p class="lead">這一頁還在建置中。之後會放：已解鎖的結局、收集到的線索、玩家留言板。</p>
+            <p class="lead">連上 MUON-07 的人留下的紀錄。</p>
+
+            <section class="rec-me" aria-labelledby="me-title">
+                <h2 id="me-title" class="rec-sub mono">YOUR CONNECTION ／ 你的連線</h2>
+                <dl class="rec-dl">
+                    <div><dt>進度</dt><dd id="my-stage">尚未連線</dd></div>
+                    <div><dt>電力</dt><dd id="my-power" class="mono">12%</dd></div>
+                    <div id="my-time-row" hidden><dt>最快用時</dt><dd id="my-time" class="mono">—</dd></div>
+                </dl>
+            </section>
+
+            <section class="rec-all" aria-labelledby="all-title">
+                <h2 id="all-title" class="rec-sub mono">CONNECTION LOG ／ 連線紀錄</h2>
+                <dl class="rec-stats">
+                    <div><dt>紀錄</dt><dd id="stat-count" class="mono">—</dd></div>
+                    <div><dt>用時中位數</dt><dd id="stat-median" class="mono">—</dd></div>
+                    <div><dt>最快</dt><dd id="stat-best" class="mono">—</dd></div>
+                </dl>
+                <p id="rec-status" class="rec-status" role="status">正在連線至紀錄伺服器……</p>
+                <ul id="rec-list" class="rec-list"></ul>
+            </section>
         </div>
     </main>
 
     <footer class="site-footer">
-        <span class="mono small">MUON-07 ／ 無音　—　網頁設計期末作業</span>
+        <span class="mono small">MUON-07 ／ 無音　—　前端工程設計與開發期末作業</span>
     </footer>
 
     <script src="assets/js/audio.js"></script>
+    <script src="assets/js/progress.js"></script>
     <script src="assets/js/site.js"></script>
+    <script src="assets/js/firebase-config.js"></script>
+    <script src="assets/js/records-db.js"></script>
+    <script src="assets/js/records.js"></script>
 </body>
 </html>

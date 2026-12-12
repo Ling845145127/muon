@@ -278,6 +278,7 @@ function show(text, noise = '') {
 
 // 隨機挑下一句：大多是獨白，偶爾看時間說話，偶爾壞掉
 function nextLine() {
+    if (!muonAwake) return { text: pick(MUON_LINES.dormant) };     // 還沒醒：只有系統訊息
     for (let tries = 0; tries < 10; tries++) {
         const r = Math.random();
         let line;
@@ -293,8 +294,22 @@ function nextLine() {
     return { text: pick(MUON_LINES.idle) };
 }
 
+// 無音醒了沒：玩家在遊戲裡打開「MUON 人工智能模式」之後（progress.js 的 awake）
+const muonAwake = MuonProgress.has('awake');
+
+// 首頁的無音：台詞左邊的五條線（和主控台同一套，縮小版）
+//   醒來前：灰色、拉直、不動（只有系統訊息）
+//   醒來後：說話時站起來跟著字跳，說完上下飄（小待機）
+const heroCanvas = document.getElementById('hero-muon');
+const heroLines = heroCanvas && typeof MuonLines !== 'undefined'
+    ? new MuonLines(heroCanvas, muonAwake
+        ? { awareness: 0.35, background: 0, dust: false, scale: 0.42 }
+        : { awareness: 0, background: 0, dust: false, scale: 0.42, still: true })
+    : null;
+
 async function speak(line) {
     const text = line.text;
+    if (heroLines && muonAwake) heroLines.setState('talk');
 
     // 減少動態效果：整句直接出現，不打字
     if (REDUCE_MOTION) {
@@ -309,6 +324,7 @@ async function speak(line) {
         shown++;
         show(text.slice(0, shown));
         if (text[shown - 1] !== ' ') MuonAudio.tick();      // 打字聲
+        if (heroLines && muonAwake && !'，。…？ '.includes(text[shown - 1])) heroLines.bump(0.8);
         await sleep('，。…？'.includes(text[shown - 1]) ? SPEED.pause : SPEED.char);
     }
 
@@ -327,6 +343,8 @@ async function speak(line) {
         await wait(SPEED.hold);
     }
 
+    if (heroLines && muonAwake) heroLines.setState('rest');   // 說完：上下飄的小待機
+
     // 刪掉（被打斷時刪得比較快）
     let all = text.slice(0, shown) + noise;
     while (all.length > 0) {
@@ -341,7 +359,7 @@ async function speak(line) {
 let monologueStopped = false;   // 按下開始連線後，獨白就停止
 
 async function monologue() {
-    let line = { text: pick(hasSave ? MUON_LINES.returning : MUON_LINES.greeting) };
+    let line = { text: pick(hasSave && muonAwake ? MUON_LINES.returning : MUON_LINES.greeting) };
     while (!monologueStopped) {
         await speak(line);
         if (monologueStopped) break;
@@ -377,7 +395,7 @@ let awaySaid = false;
     window.addEventListener(ev, () => { lastActive = Date.now(); awaySaid = false; }, { passive: true })
 );
 setInterval(() => {
-    if (!awaySaid && Date.now() - lastActive > 30000) {
+    if (muonAwake && !awaySaid && Date.now() - lastActive > 30000) {   // 「還在嗎？」是醒來的無音才會問的
         awaySaid = true;
         interject(pick(MUON_LINES.away));
     }
@@ -410,7 +428,7 @@ function writeStorage(key, value) {
     try { localStorage.setItem(key, value); } catch (e) { /* 忽略 */ }
 }
 
-const hasSave = !!readStorage('muon-save');
+const hasSave = MuonProgress.saved();
 const continueBtn = document.getElementById('btn-continue');
 if (!hasSave) {
     continueBtn.classList.add('disabled');
@@ -506,11 +524,20 @@ function drawChart() {
         c.fillRect(x(d) - 3, y(p) - 3, 6, 6);
     });
 
-    // 現在
+    // 現在：電量跟著玩家的遊戲進度（progress.js）。比 12% 少的部分＝玩家連線之後用掉的
+    const nowP = MuonProgress.power();
+    if (nowP < 12) {
+        c.beginPath();
+        c.moveTo(x(214), y(12));
+        c.lineTo(x(214), y(nowP));
+        c.strokeStyle = WARN;
+        c.lineWidth = 2;
+        c.stroke();
+    }
     c.fillStyle = WARN;
-    c.fillRect(x(214) - 4, y(12) - 4, 8, 8);
+    c.fillRect(x(214) - 4, y(nowP) - 4, 8, 8);
     c.textAlign = 'right';
-    c.fillText('NOW 12%', x(214) - 10, y(12) - 14);
+    c.fillText('NOW ' + nowP + '%', x(214) - 10, y(nowP) - 14);
 }
 
 drawChart();

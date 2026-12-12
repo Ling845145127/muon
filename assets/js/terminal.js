@@ -13,6 +13,7 @@ class MuonShell {
      *   output, scrollEl, input, promptEl, suggestEl, barEl：畫面上的元素
      *   files, accounts, hints：內容（term-files.js）
      *   onLogin(account)：登入成功時呼叫；回傳 true 表示交給外面處理（例如換成桌面）
+     *   extraCommands：額外的指令 { 名稱: { desc, login, run(args, shell) } }（例如桌面終端機的 connect）
      */
     constructor(o) {
         Object.assign(this, o);
@@ -28,7 +29,7 @@ class MuonShell {
 
         this.input.addEventListener('keydown', e => this.onKey(e));
         this.input.addEventListener('input', () => {
-            if (window.MuonAudio) MuonAudio.tick();
+            if (typeof MuonAudio !== 'undefined') MuonAudio.tick();
             this.updateSuggest();
         });
         this.updateBar();
@@ -95,6 +96,7 @@ class MuonShell {
             login: { desc: '登入帳號（login 帳號）',             run: a => this.cmdLogin(a) },
             hint:  { desc: '提示（每次多給一點）',               run: () => this.cmdHint() },
             clear: { desc: '清空畫面',                           run: () => { this.output.innerHTML = ''; } },
+            ...(this.extraCommands || {}),
         };
     }
 
@@ -109,14 +111,14 @@ class MuonShell {
         const cmd = this.commands[name.toLowerCase()];
         if (!cmd) {
             this.print(`找不到指令「${name}」。輸入 help 查看可用的指令。`, 'warn');
-            if (window.MuonAudio) MuonAudio.glitch(0.12);
+            if (typeof MuonAudio !== 'undefined') MuonAudio.glitch(0.12);
             return;
         }
         if (cmd.login && !this.user) {
             this.print('請先登入。輸入 login 帳號。', 'warn');
             return;
         }
-        await cmd.run(args);
+        await cmd.run(args, this);
     }
 
     cmdHelp() {
@@ -174,7 +176,19 @@ class MuonShell {
     cmdLogin(args) {
         const account = args[0];
         if (!account) return this.print('要登入哪個帳號？例如：login 帳號', 'warn');
-        // 不管帳號存不存在都問密碼，才不會洩漏有哪些帳號
+        // 帳號不存在就直接說，玩家打錯字才知道錯在哪
+        if (!this.accounts[account]) {
+            this.print(`此帳號不存在：「${account}」。請確認帳號名稱。`, 'warn');
+            if (typeof MuonAudio !== 'undefined') MuonAudio.glitch(0.15);
+            return;
+        }
+        // 工作站關機中：直接說，不問密碼（玩家才知道不是密碼錯）
+        const acc = this.accounts[account];
+        if (acc.off) {
+            this.print(`工作站 ${acc.workstation || ''} 已關機，無法登入。`.replace('  ', ' '), 'warn');
+            if (typeof MuonAudio !== 'undefined') MuonAudio.glitch(0.15);
+            return;
+        }
         this.pending = { account };
         this.input.type = 'password';
         this.promptEl.textContent = '密碼：';
@@ -189,16 +203,16 @@ class MuonShell {
         this.print('密碼：' + '*'.repeat(value.length), 'dim');
 
         const acc = this.accounts[account];
-        if (!acc || acc.password !== value) {
+        if (!acc || !acc.password || acc.password !== value) {
             this.print('認證失敗。', 'warn');
-            if (window.MuonAudio) MuonAudio.glitch(0.25);
+            if (typeof MuonAudio !== 'undefined') MuonAudio.glitch(0.25);
             return;
         }
         if (this.onLogin && await this.onLogin(account)) return;
         this.user = account;
         this.cwd = [];
         this.updateBar();
-        if (window.MuonAudio) MuonAudio.beep();
+        if (typeof MuonAudio !== 'undefined') MuonAudio.beep();
         this.print('認證成功。', 'ok');
         this.print(`歡迎，${account}。本帳號權限：唯讀維護。`, 'ok');
         this.print('輸入 ls 查看檔案，或輸入 help 查看指令。', 'dim');
@@ -206,11 +220,13 @@ class MuonShell {
 
     cmdHint() {
         const stage = this.user || 'guest';
-        const list = this.hints[stage] || [];
+        const h = this.hints[stage];
+        const list = (typeof h === 'function' ? h() : h) || [];   // 函式＝跟著進度換提示
         if (!list.length) return this.print('目前沒有提示。', 'dim');
-        const lv = Math.min(this.hintLevel[stage] || 0, list.length - 1);
+        const key = stage + '|' + list[0];                       // 提示換了就從第一段重新開始
+        const lv = Math.min(this.hintLevel[key] || 0, list.length - 1);
         this.print(`提示 ${lv + 1}／${list.length}：${list[lv]}`, 'hint');
-        this.hintLevel[stage] = lv + 1;
+        this.hintLevel[key] = lv + 1;
     }
 
     /* ---------- 自動建議 ---------- */
@@ -299,6 +315,8 @@ class MuonShell {
             return;
         }
         if (e.key === 'Escape') {
+            // 有東西可以取消時，Esc 只取消、不要關掉視窗（桌面的 Esc 會關最上層視窗）
+            if (this.pending || this.items.length) e.stopPropagation();
             if (this.pending) {
                 this.pending = null;
                 this.input.type = 'text';

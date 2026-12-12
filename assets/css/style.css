@@ -285,11 +285,22 @@ a { color: inherit; }
     margin-top: 4px;
 }
 
-.message {
-    min-height: 3.4em;
+/* 無音的台詞：左邊是小小的五條線（取代原本的直線） */
+.speaker {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
     margin: 36px 0 32px;
-    padding-left: 14px;
-    border-left: 2px solid var(--teal-dim);
+}
+.hero-muon {
+    flex-shrink: 0;
+    width: 48px;
+    height: 52px;
+    margin: -10px 0 0 -9px;      /* 五條線本身比畫布小，往左上收，對齊第一行字和左邊的標題 */
+}
+.message {
+    flex: 1;
+    min-height: 3.4em;
     color: var(--ink);
 }
 .message .cursor {
@@ -817,30 +828,20 @@ kbd {
 .check-list .mono { color: var(--teal); font-size: var(--fs-s); padding-top: 4px; }
 .check-list strong, .about-section .faq strong { color: var(--teal); font-weight: 500; }
 
-/* 連線流程：四個步驟橫排 */
-.flow {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
+/* 站內程式：手冊風格的設備狀態表 */
+.status-list { list-style: none; }
+.status-list li {
+    display: flex;
+    align-items: baseline;
     gap: 16px;
-    list-style: none;
+    padding: 12px 0;
+    font-size: var(--fs-s);
 }
-.flow li {
-    position: relative;
-    padding: 20px;
-    border: 1px solid var(--line);
-    background: rgba(29, 95, 88, .06);
-}
-.flow li:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    right: -13px;
-    width: 10px;
-    border-top: 1px solid var(--teal-dim);
-}
-.flow-no { display: block; color: var(--teal); font-size: var(--fs-s); margin-bottom: 8px; }
-.flow h3 { font-size: var(--fs-m); font-weight: 500; margin-bottom: 8px; }
-.flow p { font-size: var(--fs-s); line-height: 1.9; color: var(--ink-dim); }
+.st-name { flex-shrink: 0; width: 4em; color: var(--ink); }
+.st-desc { color: var(--ink-dim); }
+.st-dots { flex: 1; min-width: 24px; border-bottom: 2px dotted var(--line); transform: translateY(-4px); }
+.st-state { flex-shrink: 0; color: var(--teal); }
+.st-state.warn { color: var(--warn); }
 
 /* 指令表、按鍵、常見問題 */
 .cmd-table td:first-child { width: 6em; }
@@ -858,22 +859,15 @@ kbd {
 .colophon { margin-top: 96px; }
 .colophon .doc-meta { margin-bottom: 12px; }
 
-/* 指令一覽：點開才展開 */
-.cmd-ref {
-    margin-top: 24px;
-    border: 1px solid var(--line);
-}
-.cmd-ref summary {
-    padding: 12px 16px;
-    color: var(--teal);
-    cursor: pointer;
-    list-style: none;
-}
+/* 指令一覽：點開才展開（按鈕用全站統一的次要按鈕樣式） */
+.cmd-ref { margin-top: 32px; }
+.cmd-ref summary { list-style: none; }
 .cmd-ref summary::-webkit-details-marker { display: none; }
-.cmd-ref summary::before { content: '＋ '; }
-.cmd-ref[open] summary::before { content: '－ '; }
-.cmd-ref summary:hover { background: rgba(29, 95, 88, .12); }
-.cmd-ref table { width: calc(100% - 32px); margin: 0 16px 12px; }
+.cmd-ref .when-open { display: none; }
+.cmd-ref[open] .when-open { display: inline; }
+.cmd-ref[open] .when-closed { display: none; }
+.cmd-ref[open] summary { margin-bottom: 16px; }
+.cmd-ref table { width: 100%; }
 
 /* ---------- 操作示範（guide.js 會自己播放） ---------- */
 
@@ -1097,12 +1091,9 @@ kbd {
 .dc-name { color: var(--teal); }
 
 @media (max-width: 860px) {
-    .flow { grid-template-columns: 1fr 1fr; }
-    .flow li::after { display: none; }
     .demo { grid-template-columns: 1fr; gap: 20px; }
 }
 @media (max-width: 600px) {
-    .flow { grid-template-columns: 1fr; }
     .cmd-table th:last-child, .cmd-table td:last-child { display: none; }
     .demo-screen { height: 280px; }
 }
@@ -1176,6 +1167,44 @@ body.shaking .hero-content {
 }
 
 /* ---------- 減少動態效果 ---------- */
+
+/* ---------- 紀錄頁 ---------- */
+
+.rec-me,
+.rec-all { max-width: 860px; margin-bottom: 64px; }
+.rec-sub {
+    margin-bottom: 16px;
+    font-weight: 400;
+    color: var(--teal);
+}
+.rec-dl,
+.rec-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 48px;
+    padding: 20px 24px;
+    border: 1px solid var(--line);
+}
+.rec-stats { margin-bottom: 24px; }
+.rec-dl dt,
+.rec-stats dt { font-size: var(--fs-s); color: var(--ink-dim); }
+.rec-dl dd,
+.rec-stats dd { color: var(--ink); }
+.rec-status { color: var(--ink-dim); }
+.rec-status.warn { color: var(--warn); }
+.rec-list { list-style: none; border-top: 1px solid var(--line); }
+.rec-item { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.rec-item.own { border-left: 2px solid var(--teal); padding-left: 16px; }
+.rec-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.rec-name { font-weight: 500; }
+.rec-tag { font-size: var(--fs-s); color: var(--bg); background: var(--teal); padding: 0 6px; line-height: 1.4; }
+.rec-meta { margin-left: auto; font-size: var(--fs-s); color: var(--ink-dim); }
+.rec-msg { margin-top: 4px; color: var(--ink-dim); }
+
+@media (max-width: 600px) {
+    .rec-dl, .rec-stats { gap: 12px 32px; padding: 16px; }
+    .rec-meta { margin-left: 0; width: 100%; }
+}
 
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }

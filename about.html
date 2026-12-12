@@ -24,7 +24,7 @@
         <div class="header-right">
             <span class="mono header-status">
                 <span id="signal">訊號 ▂▄▁▁</span>
-                <span>電力 <span id="power">12</span>%</span>
+                <span>電力 <span id="power" data-power>12</span>%</span>
             </span>
             <button type="button" class="sound-toggle" aria-pressed="false" aria-label="開啟聲音">
                 <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
@@ -97,19 +97,19 @@
                         <div class="feature-grid">
                             <article class="card">
                                 <h3 class="card-title mono">INVESTIGATE ／ 調查</h3>
-                                <p>沒有戰鬥、沒有操作角色。你能做的只有讀、看、比對，在研究員的日誌、聊天紀錄與維修數據之間找出矛盾。</p>
+                                <p>沒有戰鬥、沒有操作角色。登入維修員留下的電腦，用終端機、聊天紀錄、郵件和檔案，在對話與文件之間找出線索。</p>
                             </article>
                             <article class="card">
-                                <h3 class="card-title mono">MUON-07 ／ 中央 AI</h3>
-                                <p>基地的中央系統「無音」仍在運作。一開始她會阻擋入侵者；取得權限後，她會協助你解密檔案、開啟上鎖的資料。</p>
+                                <h3 class="card-title mono">無音 ／ 中央 AI</h3>
+                                <p>基地的中央 AI「無音」因為電力不足，進入了節能休眠。你要想辦法讓它醒來，並通過它的身分驗證。</p>
                             </article>
                             <article class="card">
-                                <h3 class="card-title mono">TERMINAL ／ 終端機</h3>
-                                <p>用簡單的指令操作基地電腦。不需要任何程式基礎，系統會告訴你有哪些指令可以用。</p>
+                                <h3 class="card-title mono">CCTV &amp; POWER ／ 監視器與配電</h3>
+                                <p>調閱還有電的監視器，放大畫面找出細節；在配電台分配所剩不多的電力，決定哪裡亮起、哪裡熄滅。</p>
                             </article>
                             <article class="card">
-                                <h3 class="card-title mono">SAVE ／ 自動存檔</h3>
-                                <p>遊玩時間約 15–30 分鐘，進度會自動保存。下次回來，可以從首頁直接繼續。</p>
+                                <h3 class="card-title mono">SAVE ／ 電量與存檔</h3>
+                                <p>基地剩下的電量會隨著你的進度一點一點減少。體驗版遊玩時間約 5–10 分鐘，進度會自動保存，下次可以從首頁直接繼續。</p>
                             </article>
                         </div>
                     </section>
@@ -139,8 +139,9 @@
                                 <p class="muted small">使用者在瀏覽器上看到、操作的部分</p>
                                 <dl class="tech-list">
                                     <div><dt>HTML / CSS / JavaScript</dt><dd>網站結構、版面與所有互動</dd></div>
-                                    <div><dt>Canvas</dt><dd>首頁的點陣走廊、聲納圖、電力變化圖，全部用程式即時繪製</dd></div>
-                                    <div><dt>localStorage</dt><dd>在玩家自己的瀏覽器記錄遊戲進度與連線次數</dd></div>
+                                    <div><dt>Canvas</dt><dd>首頁的點陣走廊、聲納圖、電力變化圖，無音的五條線、監視器畫面與俄羅斯方塊，全部用程式即時繪製</dd></div>
+                                    <div><dt>Web Audio API</dt><dd>所有音效與無音的聲音，都由程式即時合成</dd></div>
+                                    <div><dt>localStorage</dt><dd>在玩家自己的瀏覽器記錄遊戲進度、電量、配電狀態與通關時間</dd></div>
                                     <div><dt>響應式設計</dt><dd>電腦、平板、手機都能瀏覽；支援「減少動態效果」設定</dd></div>
                                 </dl>
                             </article>
@@ -148,8 +149,8 @@
                                 <h3 class="card-title mono">BACK-END ／ 後端</h3>
                                 <p class="muted small">存放在伺服器、所有玩家共用的部分</p>
                                 <dl class="tech-list">
-                                    <div><dt>資料庫</dt><dd>儲存「紀錄」頁的玩家留言與全站統計（製作中）</dd></div>
-                                    <div><dt>密碼驗證</dt><dd>謎題答案在伺服器端檢查，避免直接從原始碼看到答案（規劃中）</dd></div>
+                                    <div><dt>Firebase Firestore</dt><dd>儲存「紀錄」頁的連線紀錄、公開留言與試玩心得，所有玩家共用</dd></div>
+                                    <div><dt>安全性規則</dt><dd>在伺服器端檢查每一筆資料：紀錄只能新增、不能修改或刪除，試玩心得只有製作者看得到</dd></div>
                                 </dl>
                             </article>
                         </div>
@@ -180,11 +181,10 @@
                             <tbody>
                                 <tr><td>字型</td><td>Noto Sans TC（思源黑體）</td><td>Google Fonts／SIL Open Font License</td></tr>
                                 <tr><td>字型</td><td>VT323</td><td>Google Fonts／SIL Open Font License</td></tr>
-                                <tr><td>場景</td><td>點陣走廊、聲納圖</td><td>程式繪製（原創）</td></tr>
+                                <tr><td>場景</td><td>點陣走廊、聲納圖、監視器畫面、無音的五條線</td><td>程式繪製（原創）</td></tr>
                                 <tr><td>圖片</td><td>影片〈海底〉封面</td><td>YouTube／版權屬原作者，僅用於標示靈感來源</td></tr>
-                                <tr><td>照片</td><td>基地場景</td><td class="muted">作者拍攝，製作中</td></tr>
-                                <tr><td>圖示</td><td>—</td><td class="muted">待補</td></tr>
-                                <tr><td>音效</td><td>—</td><td class="muted">待補</td></tr>
+                                <tr><td>圖示</td><td>桌面與聊天室的像素圖示</td><td>程式繪製（原創）</td></tr>
+                                <tr><td>音效</td><td>音效、無音的聲音</td><td>Web Audio API 程式合成（原創）</td></tr>
                             </tbody>
                         </table>
                         <p class="muted small disclaimer">
@@ -196,9 +196,9 @@
                     <section id="author" class="about-section">
                         <h2 class="about-heading"><span class="mono">07</span>製作者</h2>
                         <dl class="info author-info">
-                            <div><dt>企劃・劇本・攝影</dt><dd>（你的名字）</dd></div>
+                            <div><dt>企劃・劇本</dt><dd>舜羽</dd></div>
                             <div><dt>程式協作</dt><dd>Claude（Anthropic）</dd></div>
-                            <div><dt>課程</dt><dd>（課程名稱）期末作業</dd></div>
+                            <div><dt>課程</dt><dd>前端工程設計與開發　期末作業</dd></div>
                             <div><dt>製作期間</dt><dd class="mono">2026.11 — 2026.12</dd></div>
                         </dl>
                     </section>
@@ -209,10 +209,11 @@
     </main>
 
     <footer class="site-footer">
-        <span class="mono small">MUON-07 ／ 無音　—　網頁設計期末作業</span>
+        <span class="mono small">MUON-07 ／ 無音　—　前端工程設計與開發期末作業</span>
     </footer>
 
     <script src="assets/js/audio.js"></script>
+    <script src="assets/js/progress.js"></script>
     <script src="assets/js/site.js"></script>
     <script src="assets/js/about.js"></script>
 </body>

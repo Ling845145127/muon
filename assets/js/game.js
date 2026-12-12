@@ -146,10 +146,9 @@ async function loginSuccess() {
     await progressBar('  LOAD', 1400);
     await typeLine('歡迎回來，maint_03。', { type: 'ok', speed: 60 });
 
-    // 存檔：首頁的「繼續上次的進度」就能按了
-    try {
-        localStorage.setItem('muon-save', JSON.stringify({ stage: 'desktop', time: Date.now() }));
-    } catch (e) { /* 忽略 */ }
+    // 存檔：首頁的「繼續上次的進度」就能按了；電量 12% → 11%
+    MuonProgress.reach('desktop');
+    markContinue();
 
     await sleep(1400);
     MuonAudio.glitch(0.4);
@@ -263,6 +262,17 @@ const PIXEL_ICONS = {
         '....xx..........',
         '....x...........',
     ],
+    mail: [           // 郵件：信封
+        'xxxxxxxxxxxxxxxx',
+        'xtx..........xtx',
+        'x.tt........tt.x',
+        'x...tt....tt...x',
+        'x.....tttt.....x',
+        'x..............x',
+        'x..............x',
+        'x..............x',
+        'xxxxxxxxxxxxxxxx',
+    ],
     camera: [
         '...xxxx.........',
         'xxxxxxxxxxxxxxx.',
@@ -323,6 +333,50 @@ const PIXEL_ICONS = {
         'x.....r...x.....',
         'xxxxxxxxxxx.....',
     ],
+    muon: [           // MUON-07 主控台：五條線（五線譜）
+        'xxxxxxxxxxxxxxxx',
+        'x..............x',
+        'x.tttttttttttt.x',
+        'x..............x',
+        'x.tttttttttttt.x',
+        'x..............x',
+        'x.tttttttttttt.x',
+        'x..............x',
+        'x.tttttttttttt.x',
+        'x..............x',
+        'x.tttttttttttt.x',
+        'x..............x',
+        'xxxxxxxxxxxxxxxx',
+    ],
+    blocks: [         // 俄羅斯方塊：上面一塊正在掉下來，下面堆了幾層
+        '.....tttttt.....',
+        '.....tttttt.....',
+        '.......tt.......',
+        '.......tt.......',
+        '................',
+        'xx..............',
+        'xx..............',
+        'xxxxxx....dddddd',
+        'xxxxxx....dddddd',
+        'dddd..tttt..xxxx',
+        'dddd..tttt..xxxx',
+        'ddddttttttttxxxx',
+        'ddddttttttttxxxx',
+    ],
+    power: [          // D 區配電管理：配電盤上的閃電
+        'xxxxxxxxxxxxxxxx',
+        'x..............x',
+        'x.......tt.....x',
+        'x......tt......x',
+        'x.....tt.......x',
+        'x....tttttt....x',
+        'x.......tt.....x',
+        'x......tt......x',
+        'x.....tt.......x',
+        'x..............x',
+        'xxxxxxxxxxxxxxxx',
+        '..x..........x..',
+    ],
     trash: [
         '....xxxxxx......',
         'xxxxxxxxxxxxxx..',
@@ -350,28 +404,39 @@ function pixelSVG(rows) {
 
 // 桌面上的東西：四個主要程式，加上偷懶員工亂丟的檔案
 const DESKTOP_ITEMS = [
-    { label: '檔案',       icon: 'folder',   body: '功能建置中。' },
+    { label: '檔案',       icon: 'folder',   render: renderFiles, width: 720, wide: true },   // files.js
     { label: 'Echo',       icon: 'chat',     render: renderChat, width: 780, wide: true },
-    { label: '監視器',     icon: 'camera',   body: '功能建置中。' },
-    { label: '終端機',     icon: 'terminal', body: '功能建置中。' },
-    { label: '新增資料夾 (7)', icon: 'folder', body: '這個資料夾是空的。' },
-    { label: '不要刪.txt', icon: 'text',     mono: true,
-      body: '密碼：password\n\n（主管說要改成八碼以上\n　剛好八碼，完美）' },
-    { label: '值班表_最終版(2).xls', icon: 'sheet', body: '檔案已損毀，無法開啟。' },
-    { label: '接龍',       icon: 'cards',    body: '最高分：48,210\n上次遊玩：值班時間',
-      action: { label: '再玩一局', result: '……還是算了，主管好像在看。' } },
-    { label: '資源回收筒', icon: 'trash',    body: '資源回收筒內有 1,284 個項目。\n上次清空：從未清空' },
+    { label: '郵件',       icon: 'mail',     render: renderMail, width: 860, wide: true },
+    { label: '監視器',     icon: 'camera',   render: renderCameras, width: 800, wide: true },   // camera.js
+    { label: '終端機',     icon: 'terminal', render: renderTerminal, width: 640 },   // desk-term.js
+    // 連上主控台之後才出現（progress.js 的 MUON_UNLOCKS）
+    // 還沒叫醒＝節能狀態；機房配電叫醒之後＝無音
+    { label: 'MUON-07 主控台', icon: 'muon', width: 520,
+      // 還沒叫醒＝節能狀態；醒了＝無音；醒了但人工智能模式被切掉（過熱停機）＝停機畫面
+      render: c => renderMuonConsole(c, !MuonProgress.has('awake') ? MUON_TALK_DORMANT
+          : muonAiPowered() ? MUON_TALK : MUON_TALK_HALTED) },
+    POWER_ITEM,                                    // 第一次連上配電管理之後才出現（desk-term.js）
+    { label: '俄羅斯方塊', icon: 'blocks',   render: renderTetris, width: 420 },   // tetris.js
+    { label: '資源回收筒', icon: 'trash',    render: renderTrash, width: 640, wide: true },   // files.js
 ];
 
 const iconsEl = document.getElementById('icons');
 const windowsEl = document.getElementById('windows');
 
+let shownIcons = null;                 // 目前桌面上有哪些圖示（用來找出新出現的）
+
 function buildDesktop() {
-    if (iconsEl.children.length) return;
-    DESKTOP_ITEMS.forEach(item => {
+    iconsEl.innerHTML = '';
+    const before = shownIcons;
+    shownIcons = new Set();
+    // 還沒解鎖的程式不顯示（解鎖條件在 progress.js 的 MUON_UNLOCKS）
+    DESKTOP_ITEMS.filter(item => MuonProgress.unlocked(item.label)).forEach(item => {
+        shownIcons.add(item.label);
+        const isNew = before && !before.has(item.label);     // 剛解鎖的捷徑
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'icon';
+        btn.className = 'icon' + (isNew ? ' new' : '');
+        if (isNew) deskToast(item);
         btn.innerHTML = pixelSVG(PIXEL_ICONS[item.icon]);
         const label = document.createElement('span');
         label.textContent = item.label;
@@ -389,11 +454,43 @@ function buildDesktop() {
         iconsEl.appendChild(btn);
     });
 
-    // 點桌面空白處取消選取
-    document.getElementById('desktop').addEventListener('click', () => {
-        document.querySelectorAll('.icon.selected').forEach(i => i.classList.remove('selected'));
-    });
 }
+
+// 右下角的小通知：桌面新增了捷徑
+function deskToast(item) {
+    const box = document.createElement('div');
+    box.className = 'desk-toast';
+    box.setAttribute('role', 'status');
+    const icon = document.createElement('span');
+    icon.className = 'desk-toast-icon';
+    icon.innerHTML = pixelSVG(PIXEL_ICONS[item.icon]);
+    const text = document.createElement('div');
+    text.innerHTML = '<p class="desk-toast-title">已新增桌面捷徑</p>';
+    const name = document.createElement('p');
+    name.textContent = item.label;
+    text.appendChild(name);
+    box.append(icon, text);
+    document.getElementById('desktop').appendChild(box);
+    if (typeof MuonAudio !== 'undefined' && MuonAudio.blip) {
+        MuonAudio.blip(784, { type: 'triangle', vol: 0.07, len: 0.12 });
+        MuonAudio.blip(1047, { type: 'triangle', vol: 0.07, len: 0.18, delay: 0.1 });
+    }
+    // 好幾個同時出現時往上疊
+    const others = document.querySelectorAll('.desk-toast');
+    box.style.bottom = (56 + (others.length - 1) * 76) + 'px';
+    setTimeout(() => box.classList.add('out'), 4200);
+    setTimeout(() => box.remove(), 4700);
+}
+
+// 點桌面空白處取消選取
+document.getElementById('desktop').addEventListener('click', () => {
+    document.querySelectorAll('.icon.selected').forEach(i => i.classList.remove('selected'));
+});
+
+// 進度改變（例如解鎖了主控台）→ 重排桌面圖示
+document.addEventListener('muon:progress', () => {
+    if (!document.getElementById('desktop').hidden) buildDesktop();
+});
 
 /* ---------------------------------------------------------
    聊天軟體「Echo」
@@ -458,6 +555,17 @@ const AVATARS = {
         '...ttt....',
         '..ttt.....',
         '.tt.......',
+    ],
+    cup: [            // 咖啡杯（Reika）
+        '..g..g....',
+        '...g..g...',
+        '..g..g....',
+        'xxxxxxx...',
+        'xxxxxxxgg.',
+        'xxxxxxx.g.',
+        'xxxxxxxgg.',
+        '.xxxxx....',
+        '..xxx.....',
     ],
     heart: [          // 愛心
         '.rr....rr.',
@@ -582,6 +690,59 @@ const AVATARS = {
         '..dd......',
         '..ddd.....',
     ],
+    gear: [           // 群組「工程部」：齒輪
+        '....tt....',
+        '.t.tttt.t.',
+        '..tttttt..',
+        '.ttt..ttt.',
+        'tttt..tttt',
+        '.ttt..ttt.',
+        '..tttttt..',
+        '.t.tttt.t.',
+        '....tt....',
+    ],
+    leaf: [           // 葉子（Mashiro）
+        '......ttt.',
+        '....ttttt.',
+        '...tttttt.',
+        '..tttttdt.',
+        '..ttttdtt.',
+        '..tttdttt.',
+        '...dttt...',
+        '..d.......',
+        '.d........',
+    ],
+    hex: [            // 六角形（Phalen）
+        '...xxxx...',
+        '..xx..xx..',
+        '.xx....xx.',
+        'xx......xx',
+        'xx......xx',
+        '.xx....xx.',
+        '..xx..xx..',
+        '...xxxx...',
+    ],
+    arrow: [          // 箭頭（Eirian）
+        '....gg....',
+        '...gggg...',
+        '..gggggg..',
+        '.gg.gg.gg.',
+        '....gg....',
+        '....gg....',
+        '....gg....',
+        '....gg....',
+    ],
+    anchor: [         // 船錨（Jonathon）
+        '....dd....',
+        '...d..d...',
+        '....dd....',
+        '..dddddd..',
+        '....dd....',
+        'd...dd...d',
+        'dd..dd..dd',
+        '.dd.dd.dd.',
+        '..dddddd..',
+    ],
     house: [          // 群組「維生部大家庭!」
         '....tt....',
         '...tttt...',
@@ -614,6 +775,18 @@ const AVATARS = {
         't..ttttt..',
         '....ttt...',
         '..........',
+        '..........',
+    ],
+    folder: [         // 八卦群「新增資料夾」：預設資料夾的圖示
+        '..........',
+        'tttt......',
+        'tddtt.....',
+        'tttttttttt',
+        'tddddddddt',
+        'tddddddddt',
+        'tddddddddt',
+        'tddddddddt',
+        'tttttttttt',
         '..........',
     ],
     station: [        // 全站群組：基地的剪影
@@ -663,15 +836,20 @@ function renderChat(container) {
     side.appendChild(el('p', 'chat-side-title small', '頻道'));
 
     const buttons = [];
-    CHAT_DATA.channels.forEach((ch, i) => {
+    // 群組在上面，私訊（dm: true）排在「私訊」標題底下
+    // hidden: true 的群組（Marks 不在裡面）不顯示
+    const visible = CHAT_DATA.channels.filter(c => !c.hidden);
+    const ordered = visible.filter(c => !c.dm).concat(visible.filter(c => c.dm));
+    ordered.forEach((ch, i) => {
+        if (ch.dm && (i === 0 || !ordered[i - 1].dm)) side.appendChild(el('p', 'chat-side-title small', '私訊'));
         const btn = el('button', 'chat-channel');
         btn.type = 'button';
-        const count = ch.members ? ch.members.length : ch.memberCount;
+        const count = ch.dm ? 0 : (ch.members ? ch.members.length : ch.memberCount);
         const info = el('span', 'chat-channel-info');
         info.append(el('span', 'chat-channel-name', ch.name + (count ? ` (${count})` : '')));
         const lastMsg = [...ch.messages].reverse().find(m => m.from);
         const preview = !lastMsg ? '（沒有訊息）'
-            : `${lastMsg.from}：${lastMsg.text !== undefined ? lastMsg.text : '此訊息已被刪除'}`;
+            : `${lastMsg.from}：${lastMsg.text !== undefined ? lastMsg.text : (lastMsg.call || (lastMsg.image ? '［圖片］' : '此訊息已被刪除'))}`;
         info.append(el('span', 'chat-channel-preview', preview));
         btn.append(pixelAvatar(ch.icon, 'chat-avatar small-avatar'), info);
         btn.addEventListener('click', () => {
@@ -689,14 +867,17 @@ function renderChat(container) {
 
         // 頂部：群組名稱和成員
         const head = el('header', 'chat-head');
-        const count = ch.members ? ch.members.length : ch.memberCount;
+        const count = ch.dm ? 0 : (ch.members ? ch.members.length : ch.memberCount);
         head.append(el('span', 'chat-head-name', `${ch.name}${count ? ` (${count})` : ''}`));
-        if (ch.members) head.append(el('span', 'chat-head-members small', ch.members.join('、')));
+        if (ch.dm) head.append(el('span', 'chat-head-members small', '私訊'));
+        else if (ch.members) head.append(el('span', 'chat-head-members small', ch.members.join('、')));
         main.appendChild(head);
 
         // 訊息列表
         const list = el('div', 'chat-list');
         list.setAttribute('role', 'log');
+        // 最上面：更早的訊息已經過期（所以只看得到這幾段）
+        list.appendChild(el('div', 'chat-date chat-expired small', '以上訊息已過期，無法顯示'));
         if (!ch.messages.length) {
             list.appendChild(el('p', 'chat-empty small', '內容製作中。'));
         }
@@ -708,8 +889,10 @@ function renderChat(container) {
                 return;
             }
             const mine = msg.from === CHAT_DATA.me;
-            const isDeleted = msg.text === undefined;     // 被刪除的訊息（內容在 msg.deleted）
-            const mentionsMe = !isDeleted && msg.text.includes('@' + CHAT_DATA.me);
+            const isCall = msg.call !== undefined;       // 未接來電之類的系統訊息
+            const isImage = msg.image !== undefined;     // 傳過的圖片（已過期，看不到）
+            const isDeleted = msg.text === undefined && !isCall && !isImage;     // 被刪除的訊息（內容在 msg.deleted）
+            const mentionsMe = msg.text !== undefined && msg.text.includes('@' + CHAT_DATA.me);
             const first = msg.from !== prevFrom;
             prevFrom = msg.from;
 
@@ -724,8 +907,10 @@ function renderChat(container) {
                 bubbleWrap.appendChild(nameLine);
             }
             const line = el('div', 'chat-line');
-            const bubble = el('p', 'chat-bubble' + (isDeleted ? ' deleted' : ''));
-            if (isDeleted) bubble.textContent = '此訊息已被刪除';
+            const bubble = el('p', 'chat-bubble' + (isDeleted ? ' deleted' : '') + (isCall ? ' call' : '') + (isImage ? ' image' : ''));
+            if (isCall) bubble.textContent = msg.call;
+            else if (isImage) bubble.textContent = '▨ ' + msg.image;
+            else if (isDeleted) bubble.textContent = '此訊息已被刪除';
             else bubble.appendChild(withMentions(msg.text));
             line.append(bubble, el('time', 'chat-time small', msg.time));
             bubbleWrap.appendChild(line);
@@ -741,7 +926,7 @@ function renderChat(container) {
         list.scrollTop = list.scrollHeight;    // 打開時停在最新的訊息
     }
 
-    showChannel(CHAT_DATA.channels[0]);
+    showChannel(ordered[0]);
 }
 
 /* ---------------------------------------------------------
@@ -935,12 +1120,24 @@ setInterval(updateClock, 10000);
    --------------------------------------------------------- */
 
 const params = new URLSearchParams(location.search);
-let saved = null;
-try { saved = JSON.parse(localStorage.getItem('muon-save')); } catch (e) { /* 忽略 */ }
 
-if (params.get('continue') && saved) {
+// 進到桌面之後，把網址換成「繼續」版：重新整理時接著玩，不會清掉進度、從終端機重來
+function markContinue() {
+    try { history.replaceState(null, '', location.pathname + '?continue=1'); } catch (e) { /* 忽略 */ }
+}
+
+// 示範模式：game.html?jump=desktop／console／awake／verified 直接跳到那一步（上台報告用）
+const jumpTo = params.get('jump');
+if (jumpTo && jumpTo !== 'start' && MuonProgress.jump(jumpTo)) {
+    if (typeof MuonPlayTime !== 'undefined') MuonPlayTime.clear();   // 示範模式不算遊玩時間
+    markContinue();                                // 重新整理不會再跳一次（不然解開的東西會被清掉）
+    terminal.hidden = true;
+    setTimeout(showDesktop, 100);
+} else if (params.get('continue') && MuonProgress.saved()) {
     terminal.hidden = true;
     setTimeout(async () => { await crtPowerOn(); showDesktop(); }, 600);
 } else {
+    MuonProgress.reset();                          // 從頭開始：進度清掉，電量回到 12%
+    if (typeof MuonPlayTime !== 'undefined') MuonPlayTime.start();   // 遊玩時間從這裡開始算
     boot();
 }
