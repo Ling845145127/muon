@@ -97,14 +97,7 @@
                         <dl class="info">
                             <div><dt>海域</dt><dd>太平洋中部・克拉里昂－克利珀頓區</dd></div>
                             <div><dt>座標</dt><dd class="mono"><span class="glitch-text" data-glitch="1#°4#′N 13#°2#′W"></span></dd></div>
-                            <div><dt>深度</dt><dd class="mono"><span class="glitch-text" data-glitch="4,7#6"></span> m</dd></div>
-                            <div><dt>營運單位</dt><dd>國際深海開發機構 IDOA（International Deep-Ocean Agency）</dd></div>
-                            <div><dt>對外用途</dt><dd>多金屬結核探勘</dd></div>
-                            <div><dt>附屬計畫</dt><dd><span class="redacted">████████</span><span class="muted small">　權限不足</span></dd></div>
                             <div><dt>最近陸地</dt><dd class="mono">約 1,8<span class="glitch-text" data-glitch="##"></span> km</dd></div>
-                            <div><dt>補給</dt><dd>補給潛艇，每 14 天一班</dd></div>
-                            <div><dt>遠端維護</dt><dd>帳號 <span class="mono">service</span> ／ 初始密碼請參閱<a href="guide.html#terminal" class="text-link">《遠端連線手冊》</a></dd></div>
-                            <div><dt>連線路徑</dt><dd>維護線路 <span class="mono">MNT-2004</span>（主幹通訊：<span class="warn-text">離線</span>）</dd></div>
                         </dl>
                     </div>
                 </article>
@@ -127,12 +120,15 @@
                     </table>
                 </article>
 
-                <!-- 外部連線紀錄 -->
+                <!-- 遠端維護：第一個謎題的線索（帳號在這裡，密碼在操作方式頁） -->
                 <article class="card">
-                    <h3 class="card-title mono">CONNECTIONS ／ 外部連線紀錄</h3>
-                    <p class="visit-num mono">#<span id="visit-count">0001</span></p>
-                    <p class="muted" id="visit-text">這是您第 1 次連線。</p>
-                    <p class="muted small" id="visit-last"></p>
+                    <h3 class="card-title mono">REMOTE ACCESS ／ 遠端維護</h3>
+                    <dl class="info">
+                        <div><dt>帳號</dt><dd class="mono">service</dd></div>
+                        <div><dt>初始密碼</dt><dd>請參閱<a href="guide.html#terminal" class="text-link">《遠端連線手冊》</a></dd></div>
+                        <div><dt>維護線路</dt><dd class="mono">MNT-2004</dd></div>
+                        <div><dt>主幹通訊</dt><dd class="warn-text">離線</dd></div>
+                    </dl>
                 </article>
 
                 <!-- 電力變化圖 -->
@@ -149,6 +145,7 @@
 
     <footer class="site-footer">
         <span class="mono small">MUON-07 ／ 無音　—　前端工程設計與開發期末作業</span>
+        <a class="footer-ig mono small" href="https://www.instagram.com/ling_845145127/" target="_blank" rel="noopener" aria-label="Instagram（另開新視窗）">IG　@ling_845145127 ↗</a>
     </footer>
 
     <!-- 點「開始連線」時：雜訊畫面，最後切成全黑 -->

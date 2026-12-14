@@ -20,6 +20,16 @@
         $('my-time').textContent = MuonPlayTime.format(best);
     }
 
+    // 連線次數（首頁每開一次記一次，存在 muon-visits）
+    let visits = null;
+    try { visits = JSON.parse(localStorage.getItem('muon-visits')); } catch (e) { /* 忽略 */ }
+    const p2 = n => String(n).padStart(2, '0');
+    if (visits && visits.count) {
+        $('my-visits').textContent = '#' + String(visits.count).padStart(4, '0');
+        const d = new Date(visits.last);
+        $('my-last').textContent = `${d.getFullYear()}/${p2(d.getMonth() + 1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+    }
+
     // 連線紀錄
     const status = $('rec-status');
     const listEl = $('rec-list');

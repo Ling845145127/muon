@@ -1,6 +1,6 @@
 /* =========================================================
    首頁 cover.js
-   1. 點陣走廊背景（斜角構圖、壞掉的燈會慢慢掙扎）
+   1. 點陣走廊背景：B 觀景走廊（拱形隧道、兩側觀景窗、壞掉的燈會慢慢掙扎）
    2. 無音的獨白（台詞在 muon-lines.js）
    3. 失聯時間、繼續按鈕、外部連線紀錄
    4. 電力變化圖
@@ -27,9 +27,12 @@ const PALETTE = {
 // 4×4 Bayer 矩陣（數值 0~1），決定每個像素「進位」的門檻
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
 
-// 走廊的形狀
-const HALF_W = 1.4;     // 走廊半寬
-const HALF_H = 1.0;     // 走廊半高
+// 走廊的形狀：B 觀景走廊＝拱形隧道（12/14 從方形走廊改過來，跟監視器 CAM-B6 是同一條）
+// 隧道的截面是一個橢圓，地板是平的
+const ARCH_Y = 0.75;    // 地板在鏡頭下方多遠（也是橢圓中心的高度）
+const ARCH_RX = 1.55;   // 橢圓的半寬
+const ARCH_RY = 1.8;    // 橢圓的半高
+const CRACK_EVERY = 9;  // 左側每 9 扇窗，第 6 扇有裂縫（6 號窗）
 const FOCAL = 1.25;     // 鏡頭焦距
 const YAW = -0.38;      // 鏡頭往左偏一點，走廊的盡頭就會出現在畫面右邊
 const FAR = 16;         // 盡頭距離
@@ -65,23 +68,25 @@ function resize() {
             const dx = sx * cos + FOCAL * sin;
             const dz = -sx * sin + FOCAL * cos;
 
-            const tWall = Math.abs(dx) > 1e-4 ? HALF_W / Math.abs(dx) : Infinity;
-            const tFlat = Math.abs(sy) > 1e-4 ? HALF_H / Math.abs(sy) : Infinity;
-            const t = Math.min(tWall, tFlat);
-            const depth = t * dz;
+            // 碰到拱形的牆（橢圓）還是地板，取比較近的
+            const A = (dx / ARCH_RX) ** 2 + (sy / ARCH_RY) ** 2;
+            const B = -2 * sy * ARCH_Y / ARCH_RY ** 2;
+            const C = (ARCH_Y / ARCH_RY) ** 2 - 1;
+            const tArch = (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A);
+            const tFloor = sy > 1e-4 ? ARCH_Y / sy : Infinity;
 
-            let kind, a;
-            if (dz <= 0 || depth > FAR) {
-                kind = 'end';  a = 0;
-            } else if (tWall < tFlat) {
-                kind = dx < 0 ? 'wallL' : 'wallR';
-                a = t * sy;    // 在牆上的高度
-            } else if (sy < 0) {
-                kind = 'ceil'; a = t * dx;   // 在天花板上的左右位置
+            let kind, a, g = 0, depth;
+            if (tFloor < tArch) {
+                depth = tFloor * dz;
+                kind = 'floor'; a = tFloor * dx;          // 在地板上的左右位置
             } else {
-                kind = 'floor'; a = t * dx;
+                depth = tArch * dz;
+                const x = tArch * dx, y = tArch * sy;
+                g = Math.atan2(ARCH_Y - y, Math.abs(x));  // 在拱上的角度：0＝牆腳，π/2＝正上方
+                kind = x < 0 ? 'wallL' : 'wallR'; a = x;
             }
-            rays[py * W + px] = { kind, a, depth, bayer: BAYER[(py % 4) * 4 + (px % 4)] };
+            if (dz <= 0 || depth > FAR) kind = 'end';
+            rays[py * W + px] = { kind, a, g, depth, bayer: BAYER[(py % 4) * 4 + (px % 4)] };
         }
     }
 }
@@ -107,57 +112,57 @@ function lightLevel(index, time) {
 // 計算單一像素的材質和亮度
 function shade(r, camZ, time) {
     const z = r.depth + camZ;
-    const fog = Math.exp(-r.depth * 0.11);
-    let v = 0, mat = 'gray';
+    const fog = Math.exp(-r.depth * 0.1);
 
-    switch (r.kind) {
-        case 'end':
-            return ['gray', 0.02];
+    if (r.kind === 'end') return ['gray', 0.03];
 
-        case 'wallL':
-        case 'wallR': {
-            mat = 'teal';
-            const idx = Math.floor(z / PANEL);
-            const u = z / PANEL - idx;
-            const side = r.kind === 'wallL' ? 1 : 2;
-            const isWindow = u > 0.12 && u < 0.94 && r.a > -0.62 && r.a < 0.5;
-            if (u < 0.06) {
-                v = 0.32;                                  // 窗框
-            } else if (isWindow) {
-                const broken = hash(idx * 7.1 + side) < 0.2;
-                // 玻璃裡的光：上暗下亮，再加一點緩慢的波動，像水的反光
-                const wave = 0.06 * Math.sin(time * 0.8 + idx + r.a * 6);
-                v = broken ? 0.12 : 0.55 + 0.25 * (r.a + 0.62) + wave;
-            } else {
-                v = 0.16;                                  // 牆面
-            }
-            break;
-        }
-
-        case 'ceil': {
-            const idx = Math.floor(z / LIGHT);
-            const u = z / LIGHT - idx;
-            v = (Math.abs(r.a) < 0.1 && u < 0.4) ? 1.1 * lightLevel(idx, time) : 0.07;
-            break;
-        }
-
-        case 'floor': {
-            const idx = Math.floor(z / LIGHT);
-            const u = z / LIGHT - idx;
-            // 地上積水，淡淡倒映天花板的燈
-            if (Math.abs(r.a) < 0.2 && u < 0.45) {
-                v = 0.22 * lightLevel(idx, time);
-            } else {
-                v = 0.06 + (hash(Math.floor(z * 4) * 13 + Math.floor(r.a * 8)) < 0.04 ? 0.12 : 0);
-            }
-            break;
-        }
+    if (r.kind === 'floor') {
+        const idx = Math.floor(z / LIGHT);
+        const u = z / LIGHT - idx;
+        // 地上積水，淡淡倒映拱頂的燈
+        const v = (Math.abs(r.a) < 0.22 && u < 0.45)
+            ? 0.2 * lightLevel(idx, time)
+            : 0.06 + (hash(Math.floor(z * 4) * 13 + Math.floor(r.a * 8)) < 0.04 ? 0.1 : 0);
+        return ['gray', v * fog];
     }
-    return [mat, v * fog];
+
+    const idx = Math.floor(z / PANEL);
+    const u = z / PANEL - idx;
+    const side = r.kind === 'wallL' ? 1 : 2;
+    const g = r.g;
+
+    // 拱頂正上方：一排日光燈
+    if (g > 1.38) {
+        const li = Math.floor(z / LIGHT), lu = z / LIGHT - li;
+        if (Math.abs(r.a) < 0.13 && lu < 0.45) return ['gray', 1.1 * lightLevel(li, time) * fog];
+        return ['teal', 0.12 * fog];
+    }
+    // 窗框和柱子、牆腳
+    if (u < 0.07 || g < 0.18 || g > 1.3) return ['teal', 0.4 * fog];
+
+    // 觀景窗：窗外是暗暗的深海
+    const gn = (g - 0.18) / 1.12;                      // 在窗上的高度（0＝下緣，1＝上緣）
+    let v = 0.21 + 0.06 * (1 - gn) + 0.03 * Math.sin(time * 0.7 + idx * 1.7 + g * 5);   // 玻璃上緩慢的反光
+    // 海雪：往下飄的小亮點
+    const snowRow = Math.floor(g * 26 + time * 0.9 + hash(Math.floor(z * 7)) * 30);
+    if (hash(Math.floor(z * 7) * 7.3 + snowRow * 13.1 + side * 91) > 0.99) v += 0.45;
+    // 有些窗外會有生物螢光慢慢亮起、暗下
+    if (hash(idx * 3.3 + side) < 0.08) {
+        const pulse = 0.5 + 0.5 * Math.sin(time * 1.3 + idx * 2.1);
+        const d = Math.hypot(u - 0.55, (gn - 0.45) * 0.8);
+        if (d < 0.12) v += 0.5 * pulse * (1 - d / 0.12);
+    }
+    // 6 號窗：下緣一道裂縫
+    if (side === 1 && ((idx % CRACK_EVERY) + CRACK_EVERY) % CRACK_EVERY === 6 && u > 0.15 && u < 0.85) {
+        const cy = 0.18 + 0.55 * u + 0.06 * Math.sin(u * 38) + 0.03 * Math.sin(u * 91);
+        if (Math.abs(gn - cy) < 0.018) return ['gray', 0.95 * fog];
+        if (Math.abs(gn - cy) < 0.045) v += 0.15;
+    }
+    return ['teal', v * fog];
 }
 
 // 漂浮的海中微粒
-const particles = Array.from({ length: 40 }, () => ({
+const particles = Array.from({ length: 22 }, () => ({
     x: Math.random(), y: Math.random(), s: 0.002 + Math.random() * 0.004,
 }));
 
@@ -437,23 +442,13 @@ if (!hasSave) {
 }
 
 /* 外部連線紀錄
-   目前用 localStorage 記錄「這台電腦」連線過幾次。
-   之後接上後端（例如 Firebase），就能改成統計所有玩家的連線次數。 */
+   用 localStorage 記錄「這台電腦」連線過幾次（每開一次首頁算一次）。
+   12/14：數字改到「紀錄」頁的「你的連線」顯示，首頁只負責記錄。 */
 let visits = { count: 0, last: null };
 try { visits = JSON.parse(readStorage('muon-visits')) || visits; } catch (e) { /* 資料壞掉就重來 */ }
-const previous = visits.last;
 visits.count += 1;
 visits.last = Date.now();
 writeStorage('muon-visits', JSON.stringify(visits));
-
-document.getElementById('visit-count').textContent = pad(visits.count, 4);
-document.getElementById('visit-text').textContent =
-    visits.count === 1 ? '首次連線。系統已記錄這台裝置。' : `這是這台裝置第 ${visits.count} 次連線。`;
-if (previous) {
-    const d = new Date(previous);
-    document.getElementById('visit-last').textContent =
-        `上次連線：${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 /* ---------------------------------------------------------
    4. 電力變化圖（用 canvas 自己畫，不需要外部套件）
