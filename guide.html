@@ -47,8 +47,7 @@
                     <a href="#role">02　連線者須知</a>
                     <a href="#terminal">03　終端機操作</a>
                     <a href="#desktop">04　桌面操作</a>
-                    <a href="#stuck">05　遇到困難時</a>
-                    <a href="#faq">06　存檔與常見問題</a>
+                    <a href="#faq">05　存檔與常見問題</a>
                 </nav>
 
                 <div class="about-content">
@@ -69,7 +68,7 @@
                         <h2 class="about-heading"><span class="mono">02</span>連線者須知</h2>
                         <p>MUON-07 位於太平洋中部、深度約 4,700 公尺的海底，自 2009 年 4 月起與陸地<strong>失去聯繫</strong>。</p>
                         <p>你是從陸地連上基地伺服器的人。站上沒有任何人員回應，但中央系統「無音」仍在運作。你需要取得權限、調查站內留下的紀錄，弄清楚這座基地發生了什麼事。</p>
-                        <p>從首頁按下「開始連線」即可開始。之後再來，按「繼續連線」接續上次的進度。</p>
+                        <p>從首頁按下「開始連線」即可開始。之後再來，按「繼續上次的進度」接續。</p>
                         <aside class="note">
                             <p class="mono small note-title">NOTICE ／ 注意事項</p>
                             <p>中央系統會阻擋未經授權的存取。依規定，遠端連線人員應使用本人帳號登入。</p>
@@ -111,6 +110,7 @@
                                     <tr><td><code>ls</code></td><td>列出目前資料夾裡的檔案</td><td><code>ls</code></td></tr>
                                     <tr><td><code>cd</code></td><td>進入資料夾；<code>cd ..</code> 回上一層</td><td><code>cd 公告</code></td></tr>
                                     <tr><td><code>cat</code></td><td>讀取檔案內容</td><td><code>cat 範例.txt</code></td></tr>
+                                    <tr><td><code>connect</code></td><td>連線站內主機（桌面版終端機）；不加位址會列出連線過的主機</td><td><code>connect 主機位址</code></td></tr>
                                     <tr><td><code>hint</code></td><td>取得提示，每次多給一點</td><td><code>hint</code></td></tr>
                                     <tr><td><code>clear</code></td><td>清空畫面</td><td><code>clear</code></td></tr>
                                 </tbody>
@@ -150,30 +150,27 @@
                         </div>
 
                         <h3 class="sub-heading mono">PROGRAMS ／ 站內程式</h3>
-                        <ul class="status-list">
-                            <li><span class="st-name">Echo</span><span class="st-desc">站內聊天軟體，保存人員之間的對話紀錄</span><span class="st-dots"></span><span class="st-state mono">正常</span></li>
-                            <li><span class="st-name">檔案</span><span class="st-desc">人員電腦裡的文件、報告與資料</span><span class="st-dots"></span><span class="st-state mono">正常</span></li>
-                            <li><span class="st-name">監視器</span><span class="st-desc">站內各區的監視器畫面</span><span class="st-dots"></span><span class="st-state mono warn">修復中</span></li>
-                            <li><span class="st-name">終端機</span><span class="st-desc">桌面版終端機，可下達進階系統指令</span><span class="st-dots"></span><span class="st-state mono warn">修復中</span></li>
+                        <ul class="status-list plain">
+                            <li><span class="st-name">Echo</span><span class="st-desc">站內聊天軟體，保存人員之間的對話與私訊</span></li>
+                            <li><span class="st-name">郵件</span><span class="st-desc">工作信箱與私人信箱，可以搜尋所有信件</span></li>
+                            <li><span class="st-name">檔案</span><span class="st-desc">人員電腦裡的文件；部分檔案需要密碼才能開啟</span></li>
+                            <li><span class="st-name">監視器</span><span class="st-desc">還有電的區域可以看到即時畫面，滾輪放大、拖曳移動</span></li>
+                            <li><span class="st-name">終端機</span><span class="st-desc">桌面版終端機，可以連線站內的其他主機</span></li>
                         </ul>
-                        <p class="muon-remark mono small">MUON-07：部分設備因長期未維護，暫時無法使用。</p>
+                        <p class="muon-remark mono small">MUON-07：電力不足的區域，設備將無法使用。</p>
                     </section>
 
-                    <!-- 05 遇到困難時 -->
-                    <section id="stuck" class="about-section">
-                        <h2 class="about-heading"><span class="mono">05</span>遇到困難時</h2>
-                        <p>在終端機輸入 <code>hint</code> 可以取得提示。每個階段有三段提示，越後面越直接，不會扣分，也不影響結局。</p>
-                        <p>本手冊不提供任何帳號與密碼。不過，很多資訊其實就寫在明處：<strong>仔細看看這個網站</strong>。</p>
-                        <p class="highlight">如果真的卡住了，先回到檔案裡，看看日期和數字。站上的人留下的東西，往往比系統說的更多。</p>
-                    </section>
-
-                    <!-- 06 存檔與常見問題 -->
+                    <!-- 05 存檔與常見問題（12/16：原本的「遇到困難時」併進來，變成第一題「卡關了怎麼辦？」） -->
                     <section id="faq" class="about-section">
-                        <h2 class="about-heading"><span class="mono">06</span>存檔與常見問題</h2>
+                        <h2 class="about-heading"><span class="mono">05</span>存檔與常見問題</h2>
                         <dl class="faq">
+                            <div id="stuck">
+                                <dt>卡關了怎麼辦？</dt>
+                                <dd>在終端機輸入 <code>hint</code> 可以取得提示，每個階段有三段，越後面越直接，不會扣分。本手冊不提供站內人員的帳號與密碼，但需要的資訊都寫在這個網站的各個頁面，以及站內人員留下的檔案、信件和聊天紀錄裡，特別留意日期和數字。</dd>
+                            </div>
                             <div>
                                 <dt>進度會存在哪裡？</dt>
-                                <dd>進度會自動儲存在這台電腦的瀏覽器裡。下次回來，在首頁按「繼續連線」即可接續。換一台電腦、換瀏覽器或清除瀏覽紀錄，進度就會不見。</dd>
+                                <dd>登入站內人員的電腦後，進度會自動儲存在這台電腦的瀏覽器裡，存檔時畫面右下角會出現「進度已儲存」。下次回來，在首頁按「繼續上次的進度」即可接續。換一台電腦、換瀏覽器或清除瀏覽紀錄，進度就會不見。</dd>
                             </div>
                             <div>
                                 <dt>為什麼沒有聲音？</dt>

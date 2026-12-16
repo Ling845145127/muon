@@ -493,6 +493,79 @@ document.addEventListener('muon:progress', () => {
 });
 
 /* ---------------------------------------------------------
+   存檔提示（12/16）
+   - 每次存檔：工作列的「已儲存」亮一下，顯示存檔時間
+   - 重要的進度（走到下一步、解開檔案、找到新主機…）：右下角跳「進度已儲存」
+   - 進入桌面之前（終端機階段）不會存檔
+   --------------------------------------------------------- */
+const SAVE_QUIET_FLAGS = ['muon-booted'];       // 這些小旗標只亮工作列，不跳通知
+let lastSave = (() => {
+    const snap = () => ({ stage: MuonProgress.stage(), flags: MuonProgress.saved() ? Object.keys((JSON.parse(localStorage.getItem('muon-save') || '{}').flags) || {}) : [] });
+    try { return snap(); } catch (e) { return { stage: 'start', flags: [] }; }
+})();
+
+// 工作列顯示上次存檔的時間（打開遊戲時，或剛存檔時）
+function showSaveTime(time, flash) {
+    const el = document.getElementById('save-state');
+    if (!el || !time) return;
+    const d = new Date(time);
+    el.textContent = `▪ 已儲存 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    if (flash) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+}
+try { const sv = JSON.parse(localStorage.getItem('muon-save')); if (sv) showSaveTime(sv.time); } catch (e) { /* 忽略 */ }
+
+function saveToast(title, body) {
+    const box = document.createElement('div');
+    box.className = 'desk-toast save-toast';
+    box.setAttribute('role', 'status');
+    const mark = document.createElement('span');
+    mark.className = 'save-toast-mark mono';
+    mark.textContent = '▪';
+    const text = document.createElement('div');
+    const t = document.createElement('p');
+    t.className = 'desk-toast-title';
+    t.textContent = title;
+    const b = document.createElement('p');
+    b.textContent = body;
+    text.append(t, b);
+    box.append(mark, text);
+    document.getElementById('desktop').appendChild(box);
+    const others = document.querySelectorAll('.desk-toast');
+    box.style.bottom = (56 + (others.length - 1) * 76) + 'px';
+    setTimeout(() => box.classList.add('out'), 3600);
+    setTimeout(() => box.remove(), 4100);
+}
+
+document.addEventListener('muon:progress', e => {
+    const data = e.detail;
+    if (!data) { lastSave = { stage: 'start', flags: [] }; return; }   // 重新開始
+    const desk = document.getElementById('desktop');
+    if (desk.hidden) {
+        // 剛登入成功、桌面還沒出現：等桌面出來再提示第一次存檔
+        if (data.stage === 'desktop' && lastSave.stage === 'start') {
+            lastSave = { stage: 'desktop', flags: Object.keys(data.flags || {}) };
+            const wait = setInterval(() => {
+                if (!desk.hidden) { clearInterval(wait); showSaveTime(Date.now(), true); setTimeout(() => saveToast('進度已儲存', '之後從首頁「繼續上次的進度」接續'), 1200); }
+            }, 300);
+        }
+        return;                                       // 還在終端機：不會存檔，也不提示
+    }
+
+    // 工作列：已儲存 HH:MM，亮一下
+    showSaveTime(Date.now(), true);
+
+    // 重要的進度 → 右下角通知
+    const now = { stage: data.stage, flags: Object.keys(data.flags || {}) };
+    const order = MuonProgress.steps.map(s => s.id);
+    const stageUp = order.indexOf(now.stage) > order.indexOf(lastSave.stage);
+    const newFlag = now.flags.some(f => !lastSave.flags.includes(f) && !SAVE_QUIET_FLAGS.includes(f));
+    lastSave = now;
+    if (now.stage === 'verified') return;            // 體驗版結束畫面會蓋住，不用提示
+    if (stageUp && now.stage === 'desktop') saveToast('進度已儲存', '之後從首頁「繼續上次的進度」接續');
+    else if (stageUp || newFlag) saveToast('進度已儲存', '可以隨時離開，下次接著玩');
+});
+
+/* ---------------------------------------------------------
    聊天軟體「Echo」
    內容在 chat-data.js。左邊是頻道列表，右邊是訊息。
    這是 214 天前留下的紀錄，所以只能看、不能傳訊息。

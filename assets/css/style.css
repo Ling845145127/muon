@@ -853,6 +853,8 @@ kbd {
 .st-dots { flex: 1; min-width: 24px; border-bottom: 2px dotted var(--line); transform: translateY(-4px); }
 .st-state { flex-shrink: 0; color: var(--teal); }
 .st-state.warn { color: var(--warn); }
+.status-list.plain li { border-bottom: 1px solid var(--line); }
+.status-list.plain .st-name { width: 5em; }
 
 /* 指令表、按鍵、常見問題 */
 .cmd-table td:first-child { width: 6em; }

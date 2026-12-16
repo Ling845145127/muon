@@ -1190,6 +1190,11 @@ body.game::after {
 @keyframes toast-out { to { transform: translateX(40px); opacity: 0; } }
 .desk-toast p { margin: 0; }
 .desk-toast-title { color: var(--teal); font-size: 12px; }
+.save-toast { min-width: 0; }
+.save-toast-mark { font-size: 24px; color: var(--teal); line-height: 1; }
+.save-state { color: var(--ink-dim); transition: color .6s; }
+.save-state.flash { animation: save-flash 1.6s ease-out; }
+@keyframes save-flash { 0%, 30% { color: var(--teal); } 100% { color: var(--ink-dim); } }
 .desk-toast-icon svg { display: block; width: 32px; height: 32px; shape-rendering: crispEdges; }
 /* 剛出現的捷徑閃幾下 */
 .icon.new { animation: icon-new .5s steps(2) 6; }
