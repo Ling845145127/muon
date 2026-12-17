@@ -53,7 +53,9 @@
         }
         const meta = document.createElement('span');
         meta.className = 'rec-meta mono';
-        meta.textContent = (r.demo ? 'DEMO' : '用時 ' + MuonPlayTime.format(r.playMs)) + '　' + fmtDate(r.date);
+        // 紀錄頁直接留言的沒有用時（playMs 0、不是示範）→ 顯示「留言」
+        const kind = r.demo ? 'DEMO' : r.playMs ? '用時 ' + MuonPlayTime.format(r.playMs) : '留言';
+        meta.textContent = kind + '　' + fmtDate(r.date);
         head.appendChild(meta);
         li.appendChild(head);
         if (r.message) {
@@ -89,4 +91,28 @@
     }
 
     load();
+
+    // 直接在紀錄頁留言（12/17）：沒有用時，紀錄上顯示「留言」
+    const form = $('rec-form'), fState = $('rec-form-state');
+    let sending = false;
+    form.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (sending) return;
+        const msg = $('rec-msg').value.trim();
+        if (!msg) { fState.textContent = '請先輸入一句話。'; fState.className = 'rec-form-state warn'; $('rec-msg').focus(); return; }
+        sending = true;
+        fState.className = 'rec-form-state';
+        fState.textContent = '傳送中……';
+        try {
+            await MuonRecords.submit({ name: $('rec-name').value.trim() || '匿名', message: msg, playMs: 0, demo: false });
+            fState.textContent = '已送出。';
+            $('rec-msg').value = '';
+            load();
+        } catch (err) {
+            fState.textContent = '傳送失敗，請稍後再試。';
+            fState.className = 'rec-form-state warn';
+        }
+        sending = false;
+    });
+    $('rec-msg').addEventListener('input', () => { if (fState.classList.contains('warn')) { fState.textContent = ''; fState.className = 'rec-form-state'; } });
 })();

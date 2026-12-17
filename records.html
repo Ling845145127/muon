@@ -56,6 +56,12 @@
                     <div><dt>用時中位數</dt><dd id="stat-median" class="mono">—</dd></div>
                     <div><dt>最快</dt><dd id="stat-best" class="mono">—</dd></div>
                 </dl>
+                <form id="rec-form" class="rec-form" novalidate>
+                    <input id="rec-name" type="text" maxlength="12" placeholder="代號（不填就顯示匿名）" autocomplete="off" aria-label="代號">
+                    <input id="rec-msg" type="text" maxlength="60" placeholder="留下一句話（最多 60 字）" autocomplete="off" aria-label="留下一句話">
+                    <button type="submit" class="btn btn-secondary">送出</button>
+                    <p id="rec-form-state" class="rec-form-state" role="status"></p>
+                </form>
                 <p id="rec-status" class="rec-status" role="status">正在連線至紀錄伺服器……</p>
                 <ul id="rec-list" class="rec-list"></ul>
             </section>

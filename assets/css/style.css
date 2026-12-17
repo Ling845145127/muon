@@ -1203,6 +1203,23 @@ body.shaking .hero-content {
 .rec-stats dt { font-size: var(--fs-s); color: var(--ink-dim); }
 .rec-dl dd,
 .rec-stats dd { color: var(--ink); }
+.rec-form { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+.rec-form input {
+    height: var(--btn-h);
+    padding: 0 14px;
+    background: var(--bg);
+    border: 1px solid var(--teal-dim);
+    color: var(--ink);
+    font-family: var(--font-main);
+    font-size: var(--fs-s);
+}
+.rec-form input:focus { outline: none; border-color: var(--teal); }
+.rec-form input::placeholder { color: var(--ink-dim); }
+#rec-name { width: 220px; }
+#rec-msg { flex: 1; min-width: 240px; }
+.rec-form .btn { width: 120px; }
+.rec-form-state { width: 100%; min-height: 1.4em; font-size: var(--fs-s); color: var(--ink-dim); }
+.rec-form-state.warn { color: var(--warn); }
 .rec-status { color: var(--ink-dim); }
 .rec-status.warn { color: var(--warn); }
 .rec-list { list-style: none; border-top: 1px solid var(--line); }
