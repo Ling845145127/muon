@@ -1201,7 +1201,13 @@ function markContinue() {
 
 // 示範模式：game.html?jump=desktop／console／awake／verified 直接跳到那一步（上台報告用）
 const jumpTo = params.get('jump');
-if (jumpTo && jumpTo !== 'start' && MuonProgress.jump(jumpTo)) {
+// game.html?jump=end：直接看體驗版結束畫面（上台展示用）
+if (jumpTo === 'end' && MuonProgress.jump('awake')) {
+    if (typeof MuonPlayTime !== 'undefined') MuonPlayTime.clear();
+    markContinue();
+    terminal.hidden = true;
+    setTimeout(() => { showDesktop(); setTimeout(() => muonTrialEnd(), 1200); }, 100);
+} else if (jumpTo && jumpTo !== 'start' && MuonProgress.jump(jumpTo)) {
     if (typeof MuonPlayTime !== 'undefined') MuonPlayTime.clear();   // 示範模式不算遊玩時間
     markContinue();                                // 重新整理不會再跳一次（不然解開的東西會被清掉）
     terminal.hidden = true;
